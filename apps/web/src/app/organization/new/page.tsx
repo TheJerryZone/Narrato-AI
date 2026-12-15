@@ -13,6 +13,7 @@ import {
 } from "@/lib/workspace-context";
 
 export const metadata: Metadata = { title: "Create a studio" };
+export const dynamic = "force-dynamic";
 
 export default async function NewOrganizationPage() {
   let context: WorkspaceContext | undefined;
