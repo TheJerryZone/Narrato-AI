@@ -11,6 +11,9 @@ describe("safeInternalPath", () => {
   it("rejects external redirect destinations", () => {
     expect(safeInternalPath("//evil.com")).toBeUndefined();
     expect(safeInternalPath("https://x")).toBeUndefined();
+    expect(safeInternalPath("/.//evil.com")).toBeUndefined();
+    expect(safeInternalPath("/a/..//evil.com")).toBeUndefined();
+    expect(safeInternalPath("/%2e//evil.com")).toBeUndefined();
   });
 
   it("preserves internal path, query, and fragment", () => {

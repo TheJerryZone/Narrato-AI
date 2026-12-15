@@ -9,7 +9,9 @@ export function safeInternalPath(value: string | null | undefined): string | und
 
   try {
     const url = new URL(normalizedValue, "http://narrato.internal");
-    if (url.origin !== "http://narrato.internal") return undefined;
+    if (url.origin !== "http://narrato.internal" || url.pathname.startsWith("//")) {
+      return undefined;
+    }
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return undefined;
