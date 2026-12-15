@@ -45,8 +45,11 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       SMTP_STARTTLS: "false"
+      STORAGE_LOCAL_ROOT: /app/var/assets
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      - api-assets:/app/var/assets
     depends_on:
       postgres:
         condition: service_healthy
@@ -67,4 +70,5 @@ services:
       - api
 
 volumes:
+  api-assets:
   narrato_postgres_data:
