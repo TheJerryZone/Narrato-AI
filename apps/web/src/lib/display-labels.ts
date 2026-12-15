@@ -23,8 +23,8 @@ export const READINESS_CHECK_LABELS = {
   unavailable: "Unavailable",
 } satisfies Record<ReadinessCheckStatus, string>;
 
-export function organizationRoleLabel(role: string): string {
-  return ORGANIZATION_ROLE_LABELS[role as OrganizationRole] ?? role;
+export function organizationRoleLabel(role: string, fallback = role): string {
+  return ORGANIZATION_ROLE_LABELS[role as OrganizationRole] ?? fallback;
 }
 
 export function readinessStatusLabel(status: string): string {

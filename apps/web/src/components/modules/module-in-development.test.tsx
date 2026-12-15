@@ -7,7 +7,7 @@ describe("ModuleInDevelopment", () => {
     render(<ModuleInDevelopment moduleId="characters" />);
 
     expect(
-      screen.getByRole("heading", { name: "Characters" }),
+      screen.getByRole("heading", { name: "Character Intelligence" }),
     ).toBeInTheDocument();
     expect(screen.getByText("In development")).toBeInTheDocument();
     expect(

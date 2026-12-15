@@ -1,7 +1,7 @@
-export function BrandMark() {
+export function BrandMark({ className = "size-8" }: { className?: string }) {
   return (
     <svg
-      className="size-8 text-electric-300"
+      className={`${className} text-electric-300`}
       viewBox="0 0 40 40"
       fill="none"
       aria-hidden="true"

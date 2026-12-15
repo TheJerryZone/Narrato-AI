@@ -1,8 +1,26 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { UniverseForm } from "@/components/universes/universe-form";
+import { EmptyState } from "@/components/ui/empty-state";
+import { getWorkspaceContext, hasPermission } from "@/lib/workspace-context";
 
-export default function NewUniversePage() {
+export default async function NewUniversePage() {
+  const context = await getWorkspaceContext();
+  if (context.status !== "ready") return null;
+  if (!hasPermission(context, "universes.create")) {
+    return (
+      <div className="page-shell">
+        <EmptyState
+          eyebrow="Archive permissions"
+          title="You cannot create a universe"
+          description="Ask an organization owner or administrator for permission to create universes."
+          href="/universes"
+          actionLabel="Return to the Archive"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="page-shell">
       <Link

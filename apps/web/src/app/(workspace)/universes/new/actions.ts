@@ -7,6 +7,10 @@ import { ApiError } from "@/lib/api/errors";
 import { mapApiErrorToFormState } from "@/lib/api/form-errors";
 import type { UniverseFormState } from "@/lib/api/form-errors";
 import { getWorkspaceContext } from "@/lib/workspace-context";
+import {
+  isAuthenticationExpired,
+  sessionExpiryHref,
+} from "@/lib/auth/session-expiry";
 
 function formValue(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -24,14 +28,18 @@ export async function createUniverseAction(
     universe_type: formValue(formData, "universe_type"),
     primary_language: formValue(formData, "primary_language"),
   };
-  const context = await getWorkspaceContext();
+  let context: Awaited<ReturnType<typeof getWorkspaceContext>>;
+  try {
+    context = await getWorkspaceContext();
+  } catch (error) {
+    if (isAuthenticationExpired(error)) {
+      redirect(sessionExpiryHref("/universes/new"));
+    }
+    throw error;
+  }
 
   if (context.status !== "ready") {
-    return {
-      fieldErrors: {},
-      formError: "Your workspace is not configured. Run make seed and try again.",
-      values,
-    };
+    redirect("/organization/new");
   }
 
   const body: UniverseCreate = {
@@ -46,6 +54,9 @@ export async function createUniverseAction(
   try {
     universe = await createUniverse(context.workspace.id, body);
   } catch (error) {
+    if (isAuthenticationExpired(error)) {
+      redirect(sessionExpiryHref("/universes/new"));
+    }
     if (!(error instanceof ApiError)) throw error;
     return {
       ...mapApiErrorToFormState(error),
