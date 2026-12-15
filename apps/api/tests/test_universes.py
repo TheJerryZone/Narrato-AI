@@ -88,6 +88,19 @@ def test_slug_deduplication_for_distinct_names(
     assert second.json()["slug"] == "star-wars-2"
 
 
+def test_slug_truncates_normalized_unicode_expansion(
+    client: TestClient, tenant_factory: Callable[..., Tenant]
+) -> None:
+    tenant = tenant_factory()
+    response = client.post(
+        f"/api/v1/workspaces/{tenant.workspace_id}/universes",
+        json=universe_payload(name="ﬃ" * 160),
+    )
+
+    assert response.status_code == 201
+    assert len(response.json()["slug"]) <= 180
+
+
 def test_duplicate_universe_name_conflicts(
     client: TestClient, tenant_factory: Callable[..., Tenant]
 ) -> None:
@@ -99,6 +112,19 @@ def test_duplicate_universe_name_conflicts(
     )
 
     response = client.post(path, json=universe_payload(name="the same name"))
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "universe_name_taken"
+
+
+def test_unicode_duplicate_universe_name_conflicts(
+    client: TestClient, tenant_factory: Callable[..., Tenant]
+) -> None:
+    tenant = tenant_factory()
+    path = f"/api/v1/workspaces/{tenant.workspace_id}/universes"
+    assert client.post(path, json=universe_payload(name="İstanbul")).status_code == 201
+
+    response = client.post(path, json=universe_payload(name="İstanbul"))
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "universe_name_taken"

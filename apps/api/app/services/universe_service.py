@@ -18,7 +18,7 @@ from app.tenancy.access import WorkspaceAccess
 
 def _slugify(name: str) -> str:
     normalized = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    slug = re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")
+    slug = re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")[:170].rstrip("-")
     return slug or "universe"
 
 
@@ -56,7 +56,7 @@ async def create_universe(
     duplicate = await session.scalar(
         select(Universe.id).where(
             Universe.workspace_id == access.workspace.id,
-            func.lower(Universe.name) == payload.name.lower(),
+            func.lower(Universe.name) == func.lower(payload.name),
         )
     )
     if duplicate is not None:
