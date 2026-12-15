@@ -1,117 +1,147 @@
- 📖 NARRATO – AI Comic Story Generator
+# Narrato
 
-Narrato is a creative mobile application that leverages AI to transform your ideas into engaging stories and comic panels. Users can input story concepts, and Narrato generates AI-powered narratives and visual comic panels, combining the storytelling power of ChatGPT with the artistic capabilities of DALL-E.
+Narrato is a B2B workspace for building and stewarding story universes and intellectual property.
+It brings world foundations, creative workflows, and team context into one focused platform.
 
-This project demonstrates the integration of AI-driven content generation into a cross-platform mobile application, making creative storytelling accessible to everyone.
+## Architecture
 
----
+The Next.js application renders the workspace on the server and calls the FastAPI service through a server-only backend-for-frontend. API request and response types come from the generated `@narrato/contracts` package. PostgreSQL with pgvector stores application data, while Redis is available for service infrastructure.
 
-## 🛠️ Project Features
-
-* **AI-Powered Story Generation**: Transform ideas into fully-fledged stories using ChatGPT.
-
-* **Comic Panel Creation**: Generate visually appealing comic panels for your story using DALL-E.
-
-* **Interactive Mobile App**: Users can input prompts, view story content, and visualize comics in real-time.
-
-* **Cross-Platform Support**: Works on both Android and iOS devices via React Native (Expo).
-
-* **User-Friendly Interface**: Clean UI with intuitive navigation and interactive components.
-
----
-
-## 💻 Tech Stack
-
-| Layer      | Technology                                                 |
-| ---------- | ---------------------------------------------------------- |
-| Frontend   | React Native (Expo), TypeScript, JSX                       |
-| Styling    | React Native StyleSheet, Tailwind                          |
-| Backend    | Node.js, Express, Flask API for AI calls 
-| AI Models  | Chat GPT / DALL·E (for story panel generation)           |
-| Deployment | Expo Go / Android / iOS                                    |
-
----
-
-## Project Structure
-
-```
-Narrato/
-├─ apps/
-│  └─ mobile/
-│     ├─ App.tsx          # Main app entry
-│     ├─ src/
-│     │  ├─ screens/      # Screens like Home, Preview, Settings
-│     │  ├─ components/   # Reusable components like PanelCard
-│     │  └─ utils/        # Helper functions, API calls
-├─ assets/                # Images, icons, fonts
-├─ package.json
-├─ tsconfig.json
-├─ README.md
-└─ ...
+```text
+.
+├── apps/
+│   ├── api/                 FastAPI service, migrations, and tests
+│   ├── web/                 Next.js App Router application
+│   └── mobile/              Existing mobile prototype
+├── packages/
+│   └── contracts/           Exported OpenAPI schema and generated TypeScript types
+├── _/                       Legacy create.xyz comic prototype
+├── docker-compose.yml
+├── Makefile
+├── package.json
+└── .github/workflows/ci.yml
 ```
 
----
+## Technology stack
 
-## Installation & Running
+| Layer | Technology |
+| --- | --- |
+| Web | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4 |
+| API | Python 3.12, FastAPI, Pydantic, SQLAlchemy async |
+| Contracts | OpenAPI, `openapi-typescript`, `openapi-fetch` |
+| Database | PostgreSQL 16 with pgvector |
+| Cache and services | Redis 7; local or S3-compatible asset storage |
+| Quality | Ruff, mypy, pytest, ESLint, Vitest |
+| Local infrastructure | Docker Compose |
 
-1. **Clone the repo**
+## Prerequisites
 
-git clone https://github.com/TheJerryZone/Narrato-AI.git
-cd Narrato/apps/mobile
+- Node.js 24 and npm
+- Python 3.12 managed by `uv`
+- Docker Engine and Docker Compose v2
+- Git
 
+## Run locally
 
-2. **Install dependencies**
+From the repository root, copy the local environment examples and start PostgreSQL and Redis:
 
+```sh
+cp .env.example .env
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+make dev-infra
+```
+
+Install the API environment, migrate the database, and create the development identity:
+
+```sh
+cd apps/api && uv sync
+cd ../..
+make migrate
+make seed
+```
+
+Run the API in the first terminal and leave it running:
+
+```sh
+make api-dev
+```
+
+In a second terminal at the repository root, install the web workspace and start Next.js:
+
+```sh
 npm install
+make web-dev
+```
 
-3. **Run the app**
+Open [http://localhost:3000](http://localhost:3000) for Narrato and [http://localhost:8000/docs](http://localhost:8000/docs) for the API documentation.
 
-npx expo start
+## Run with Docker Compose
 
-4. **Open in simulator or Expo Go app** on your phone.
+Copy the root environment file, build the API and web images, start the data services, then migrate and seed through the API image:
 
----
+```sh
+cp .env.example .env
+docker compose build api web
+docker compose up -d postgres redis
+docker compose run --rm api uv run alembic upgrade head
+docker compose run --rm api uv run python -m app.cli seed-dev
+docker compose up -d api web
+```
 
-## 📝 How to Use
+The web application is available at [http://localhost:3000](http://localhost:3000), the API at [http://localhost:8000](http://localhost:8000), and the interactive API documentation at [http://localhost:8000/docs](http://localhost:8000/docs). Compose maps PostgreSQL to port 5433 and Redis to port 6380 to avoid the default host ports.
 
-1. Open the app and enter your story text in the **“Input Story”** field.
+## Checks and tests
 
-   Input Example: A brave astronaut discovers a mysterious planet filled with friendly alien creatures.
+Start the Compose data services before API tests. The API test suite uses a separate `narrato_test` database.
 
-2. Click **Generate Comic Panels**.
+```sh
+cd apps/api
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy app
+uv run pytest -q
+cd ../..
 
-3. Preview the generated comic.
+npm run web:check
+npm run web:build
+npm run contracts:generate
+git diff --exit-code -- packages/contracts/openapi.json packages/contracts/src/schema.d.ts
+docker compose build api web
+```
 
-4. Save/export as **PDF**.
+`make check` runs the API checks. `make test` runs API tests, `make web-check` runs web typecheck, lint, and unit tests, and `make contracts` regenerates the OpenAPI schema and TypeScript types.
 
----
+## Environment variables
 
-## **Sample Output**
+| Service | Variable | Purpose |
+| --- | --- | --- |
+| API | `APP_ENV` | Runtime environment: development, test, or production |
+| API | `LOG_LEVEL` | Structured log level |
+| API | `DATABASE_URL` | PostgreSQL connection URL; required |
+| API | `REDIS_URL` | Optional Redis connection URL |
+| API | `CORS_ALLOWED_ORIGINS` | Comma-separated browser origins |
+| API | `AUTH_MODE` | `development` for the local identity or `disabled` |
+| API | `DEV_USER_EMAIL` | Email for the seeded development identity |
+| API | `STORAGE_BACKEND` | `local` or `s3` |
+| API | `STORAGE_LOCAL_ROOT` | Local asset storage directory |
+| API | `S3_BUCKET` | Required when the S3 storage backend is enabled |
+| API | `S3_ENDPOINT_URL` | Optional S3-compatible endpoint, such as MinIO or R2 |
+| API | `S3_REGION` | Optional S3 region |
+| API | `S3_ACCESS_KEY_ID` | Optional S3 access key |
+| API | `S3_SECRET_ACCESS_KEY` | Optional S3 secret key |
+| API | `AI_DEFAULT_PROVIDER` | Optional provider registry selection; no provider is wired yet |
+| Web | `NARRATO_API_URL` | Server-only API base URL; `http://localhost:8000` locally and `http://api:8000` in Compose |
 
-1. A young city photographer gains spider-like powers and protects the streets while hiding his double life.
-Output : https://github.com/TheJerryZone/Narrato-AI/blob/main/Webbed_in_shadows.pdf
+The root `.env` configures Compose's `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT`, and `REDIS_PORT`. Keep local `.env` files untracked and do not put secrets in browser-visible variables.
 
-2. A caped hero with unmatched strength and speed defends the city while blending into normal life.
-Output : https://github.com/TheJerryZone/Narrato-AI/blob/main/Guardian_by_Day%2C_Savior_by_Night.pdf
+## Current status
 
-## 📊 Additional Resources
+- Development identity only; no real authentication yet.
+- No AI provider is wired.
+- The S3 backend has not been tested against a real bucket.
+- Characters, story drafting, canon intelligence, multiverse, simulation, studio, IP expansion, and analytics workflows are not available yet.
 
-* **PPT Presentation:**
-  [Narrato PPT][(https://github.com/<your-username>/Narrato/blob/main/resources/Narrato_Presentation.pptx)](https://github.com/TheJerryZone/Narrato-AI/blob/main/Narrato_PPT.pdf)
+## Legacy prototype
 
----
-
-## 🚀 Future Enhancements
-
-* Allow user to **edit each panel’s AI-generated image**.
-* Add **voice-to-text story input**.
-* Integrate **story saving and sharing** features.
-
----
-
-## ⚖️ License
-
-This project is **for educational purposes**. You can modify it for personal use.
-
----
-
+The earlier comic prototype remains under [`_/`](./_/) and is separate from the Narrato platform. Its existing PDF examples are [Guardian by Day, Savior by Night](./Guardian_by_Day,_Savior_by_Night.pdf), [Narrato presentation](./Narrato_PPT.pdf), and [Webbed in Shadows](./Webbed_in_shadows.pdf).
