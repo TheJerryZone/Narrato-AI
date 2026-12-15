@@ -232,6 +232,47 @@ def test_login_lockout_counts_failures_before_verifying_password(
     assert unknown.json()["error"]["code"] == "invalid_credentials"
 
 
+def test_exhausted_ip_does_not_charge_another_ip_victim_email(
+    session_client: TestClient,
+) -> None:
+    _register(session_client, "victim@example.test")
+    victim_ip = "203.0.113.10"
+    exhausted_ip = "203.0.113.20"
+
+    for _ in range(4):
+        failed = session_client.post(
+            "/api/v1/auth/login",
+            headers={"X-Narrato-Client-IP": victim_ip},
+            json={"email": "victim@example.test", "password": "incorrect-password"},
+        )
+        assert failed.status_code == 401
+
+    for attempt in range(30):
+        failed = session_client.post(
+            "/api/v1/auth/login",
+            headers={"X-Narrato-Client-IP": exhausted_ip},
+            json={
+                "email": f"attacker-{attempt}@example.test",
+                "password": "incorrect-password",
+            },
+        )
+        assert failed.status_code == 401
+
+    blocked = session_client.post(
+        "/api/v1/auth/login",
+        headers={"X-Narrato-Client-IP": exhausted_ip},
+        json={"email": "victim@example.test", "password": _PASSWORD},
+    )
+    assert blocked.status_code == 429
+
+    successful = session_client.post(
+        "/api/v1/auth/login",
+        headers={"X-Narrato-Client-IP": "203.0.113.30"},
+        json={"email": "victim@example.test", "password": _PASSWORD},
+    )
+    assert successful.status_code == 200
+
+
 def test_login_rejects_password_changed_after_verification(
     session_client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
@@ -334,9 +375,9 @@ def test_login_charges_limits_before_verification_and_resets_email_only(
         json={"email": "avery@example.test", "password": "incorrect-password"},
     )
     assert failed.status_code == 401
-    assert operations[0] == ("hit", email_key)
-    assert operations[1][0] == "hit"
-    assert operations[1][1].startswith("login-ip:")
+    assert operations[0][0] == "hit"
+    assert operations[0][1].startswith("login-ip:")
+    assert operations[1] == ("hit", email_key)
     assert operations[2] == ("verify", "")
 
     operations.clear()
@@ -345,9 +386,9 @@ def test_login_charges_limits_before_verification_and_resets_email_only(
         json={"email": "avery@example.test", "password": _PASSWORD},
     )
     assert successful.status_code == 200
-    assert operations[0] == ("hit", email_key)
-    assert operations[1][0] == "hit"
-    assert operations[1][1].startswith("login-ip:")
+    assert operations[0][0] == "hit"
+    assert operations[0][1].startswith("login-ip:")
+    assert operations[1] == ("hit", email_key)
     assert operations[2] == ("verify", "")
     assert operations[3] == ("reset", email_key)
 
