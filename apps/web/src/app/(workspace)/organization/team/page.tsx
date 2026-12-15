@@ -34,8 +34,9 @@ export default async function OrganizationTeamPage() {
 
   const roleByKey = new Map(roles.map((role) => [role.key, role]));
   const actorRole = roleByKey.get(context.role);
+  const actorIsOwner = actorRole?.key === "owner";
   const assignableRoles = actorRole
-    ? roles.filter((role) => role.rank < actorRole.rank)
+    ? roles.filter((role) => actorIsOwner || role.rank < actorRole.rank)
     : [];
   const ownerCount = members.filter((member) => member.role === "owner").length;
 
@@ -68,18 +69,21 @@ export default async function OrganizationTeamPage() {
             {members.map((member) => {
               const memberRole = roleByKey.get(member.role);
               const self = member.is_current_user;
+              const canManageMemberRole =
+                actorIsOwner ||
+                (actorRole !== undefined &&
+                  memberRole !== undefined &&
+                  actorRole.rank > memberRole.rank);
               const canEditRole =
                 canManageRoles &&
                 !self &&
-                actorRole !== undefined &&
                 memberRole !== undefined &&
-                actorRole.rank > memberRole.rank;
+                canManageMemberRole;
               const canRemove =
                 canRemoveMembers &&
                 !self &&
-                actorRole !== undefined &&
                 memberRole !== undefined &&
-                actorRole.rank > memberRole.rank;
+                canManageMemberRole;
               const cannotLeave =
                 self && member.role === "owner" && ownerCount <= 1;
 
