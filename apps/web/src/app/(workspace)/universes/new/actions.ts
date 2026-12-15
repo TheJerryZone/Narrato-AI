@@ -27,6 +27,7 @@ export async function createUniverseAction(
     genre: formValue(formData, "genre"),
     universe_type: formValue(formData, "universe_type"),
     primary_language: formValue(formData, "primary_language"),
+    workspace_id: formValue(formData, "workspace_id"),
   };
   let context: Awaited<ReturnType<typeof getWorkspaceContext>>;
   try {
@@ -38,7 +39,10 @@ export async function createUniverseAction(
     throw error;
   }
 
-  if (context.status !== "ready") {
+  const workspaceId =
+    values.workspace_id ||
+    (context.status === "ready" ? context.workspace.id : undefined);
+  if (!workspaceId) {
     redirect("/organization/new");
   }
 
@@ -52,7 +56,7 @@ export async function createUniverseAction(
 
   let universe: Awaited<ReturnType<typeof createUniverse>>;
   try {
-    universe = await createUniverse(context.workspace.id, body);
+    universe = await createUniverse(workspaceId, body);
   } catch (error) {
     if (isAuthenticationExpired(error)) {
       redirect(sessionExpiryHref("/universes/new"));

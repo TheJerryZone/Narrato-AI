@@ -15,6 +15,7 @@ describe("UniverseForm", () => {
   it("renders contract options and displays server field errors", () => {
     render(
       <UniverseForm
+        workspaceId="workspace-123"
         initialState={{
           fieldErrors: {
             name: "Enter a universe name.",
@@ -41,9 +42,18 @@ describe("UniverseForm", () => {
     expect(screen.queryByText("Request ID: request-123")).not.toBeInTheDocument();
   });
 
+  it("includes the workspace that rendered the form", () => {
+    const { container } = render(<UniverseForm workspaceId="workspace-123" />);
+
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="workspace_id"]'),
+    ).toHaveValue("workspace-123");
+  });
+
   it("shows request IDs inside form-level error alerts", () => {
     render(
       <UniverseForm
+        workspaceId="workspace-123"
         initialState={{
           fieldErrors: {},
           formError: "The universe could not be created.",
@@ -64,7 +74,9 @@ describe("UniverseForm", () => {
         formError: "The universe could not be created.",
       });
 
-    const { container } = render(<UniverseForm />);
+    const { container } = render(
+      <UniverseForm workspaceId="workspace-123" />,
+    );
     const form = within(container);
     const genre = container.querySelector<HTMLSelectElement>(
       'select[name="genre"]',

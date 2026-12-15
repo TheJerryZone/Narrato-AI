@@ -42,7 +42,7 @@ export default async function NewUniversePage() {
         </p>
       </div>
       <section className="surface max-w-3xl rounded-[14px] p-5 sm:p-8">
-        <UniverseForm />
+        <UniverseForm workspaceId={context.workspace.id} />
       </section>
     </div>
   );
