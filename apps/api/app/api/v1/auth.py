@@ -260,6 +260,17 @@ async def login(
         raise AppError("invalid_credentials", "Invalid email or password", 401)
 
     assert password_hash is not None
+    user = await session.scalar(
+        select(User)
+        .where(User.id == user.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if user is None or not user.is_active or user.password_hash != password_hash:
+        await limiter.hit(email_key, 5, 900)
+        await limiter.hit(ip_key, 30, 900)
+        raise AppError("invalid_credentials", "Invalid email or password", 401)
+
     if needs_rehash(password_hash):
         user.password_hash = await anyio.to_thread.run_sync(
             hash_password, payload.password
@@ -365,7 +376,9 @@ async def verify_email(
     now = datetime.now(UTC)
     if token.expires_at <= now:
         raise AppError("token_expired", "Verification token has expired", 400)
-    user = await session.get(User, token.user_id)
+    user = await session.scalar(
+        select(User).where(User.id == token.user_id).with_for_update()
+    )
     if user is None:
         raise AppError("token_invalid", "Verification token is invalid", 400)
     user.email_verified_at = user.email_verified_at or now

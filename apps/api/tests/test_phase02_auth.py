@@ -6,6 +6,8 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.v1 import auth as auth_module
+from app.auth.passwords import hash_password
 from app.auth.tokens import hash_token
 from app.email.sender import DisabledEmailSender, MemoryEmailSender
 from tests.conftest import DATABASE_SYNC_URL
@@ -227,6 +229,44 @@ def test_login_lockout_counts_failures_before_verifying_password(
     )
     assert unknown.status_code == 401
     assert unknown.json()["error"]["code"] == "invalid_credentials"
+
+
+def test_login_rejects_password_changed_after_verification(
+    session_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _register(session_client, "avery@example.test")
+    with psycopg.connect(DATABASE_SYNC_URL) as connection:
+        user_id = connection.execute(
+            "SELECT id FROM users WHERE email = %s", ("avery@example.test",)
+        ).fetchone()[0]
+        connection.execute("DELETE FROM user_sessions WHERE user_id = %s", (user_id,))
+
+    original_verify = auth_module.verify_password
+    replacement_hash = hash_password("replacement-password")
+
+    def verify_then_change_hash(password: str, stored_hash: str) -> bool:
+        verified = original_verify(password, stored_hash)
+        with psycopg.connect(DATABASE_SYNC_URL) as connection:
+            connection.execute(
+                "UPDATE users SET password_hash = %s WHERE id = %s",
+                (replacement_hash, user_id),
+            )
+        return verified
+
+    monkeypatch.setattr(auth_module, "verify_password", verify_then_change_hash)
+    response = session_client.post(
+        "/api/v1/auth/login",
+        json={"email": "avery@example.test", "password": _PASSWORD},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "invalid_credentials"
+    with psycopg.connect(DATABASE_SYNC_URL) as connection:
+        session_count = connection.execute(
+            "SELECT count(*) FROM user_sessions WHERE user_id = %s", (user_id,)
+        ).fetchone()[0]
+    assert session_count == 0
 
 
 def test_successful_login_resets_email_failure_counter(
