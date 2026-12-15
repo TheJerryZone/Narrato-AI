@@ -396,6 +396,44 @@ def test_invitation_decline_expiry_and_revocation(
     assert declined_invitation["invitation"]["status"] == "pending"
 
 
+def test_invitation_revocation_respects_role_rank(session_client: TestClient) -> None:
+    owner = _register(session_client, "owner@example.test")
+    _verify(session_client, owner)
+    organization_id = owner["active_organization_id"]
+    administrator = _register(session_client, "administrator@example.test")
+    _verify(session_client, administrator)
+    _add_member(
+        organization_id,
+        administrator["user"]["id"],
+        "administrator",
+    )
+    invitations = [
+        _invite(
+            session_client,
+            organization_id,
+            owner["session_token"],
+            f"invite-{role}@example.test",
+            role,
+        )
+        for role in ("administrator", "owner")
+    ]
+
+    for invitation in invitations:
+        path = (
+            f"/api/v1/organizations/{organization_id}/invitations/"
+            f"{invitation['invitation']['id']}"
+        )
+        denied = session_client.delete(
+            path, headers=_authorization(administrator["session_token"])
+        )
+        assert denied.status_code == 403
+        assert denied.json()["error"]["code"] == "permission_denied"
+        revoked = session_client.delete(
+            path, headers=_authorization(owner["session_token"])
+        )
+        assert revoked.status_code == 204
+
+
 def test_invitation_send_limit_counts_creation_and_resends(
     session_client: TestClient,
 ) -> None:

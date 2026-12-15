@@ -339,6 +339,10 @@ async def revoke_invitation(
         raise NotFoundError("invitation_not_found", "Invitation not found")
     if invitation.status != InvitationStatus.PENDING:
         raise ConflictError("invitation_not_pending", "Invitation is not pending")
+    role = await session.get(Role, invitation.role_key)
+    if role is None:
+        raise NotFoundError("role_not_found", "Role not found")
+    can_manage(access, 0, role.rank, PermissionKey.MEMBERS_INVITE)
     invitation.status = InvitationStatus.REVOKED
     record_event(
         session,
