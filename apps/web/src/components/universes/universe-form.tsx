@@ -34,10 +34,21 @@ export function UniverseForm({
   );
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [genre, setGenre] =
+    useState<(typeof UNIVERSE_GENRES)[number]>(UNIVERSE_GENRES[0]);
+  const [universeType, setUniverseType] =
+    useState<(typeof UNIVERSE_TYPES)[number]>(UNIVERSE_TYPES[0]);
+  const [primaryLanguage, setPrimaryLanguage] = useState<string>(
+    PRIMARY_LANGUAGES[0].tag,
+  );
   const fieldError = (field: UniverseField) => state.fieldErrors[field];
 
   return (
-    <form action={formAction} className="space-y-7">
+    <form
+      action={formAction}
+      className="space-y-7"
+      onReset={(event) => event.preventDefault()}
+    >
       {state.formError && (
         <Alert variant="error">
           <p>{state.formError}</p>
@@ -103,7 +114,10 @@ export function UniverseForm({
           <Select
             id={id}
             name="genre"
-            defaultValue={UNIVERSE_GENRES[0]}
+            value={genre}
+            onChange={(event) =>
+              setGenre(event.target.value as (typeof UNIVERSE_GENRES)[number])
+            }
             aria-describedby={describedBy}
             aria-invalid={invalid}
           >
@@ -126,7 +140,7 @@ export function UniverseForm({
           Choose how this universe relates to other creative work.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {UNIVERSE_TYPES.map((type, index) => {
+          {UNIVERSE_TYPES.map((type) => {
             const option = UNIVERSE_TYPE_OPTIONS[type];
             return (
               <label
@@ -138,7 +152,8 @@ export function UniverseForm({
                   type="radio"
                   name="universe_type"
                   value={type}
-                  defaultChecked={index === 0}
+                  checked={universeType === type}
+                  onChange={() => setUniverseType(type)}
                 />
                 <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-white/20 after:size-1.5 after:scale-0 after:rounded-full after:bg-electric-300 after:transition group-has-[:checked]:border-electric-300 group-has-[:checked]:after:scale-100" />
                 <span>
@@ -169,7 +184,8 @@ export function UniverseForm({
           <Select
             id={id}
             name="primary_language"
-            defaultValue="en"
+            value={primaryLanguage}
+            onChange={(event) => setPrimaryLanguage(event.target.value)}
             aria-describedby={describedBy}
             aria-invalid={invalid}
           >
@@ -200,11 +216,6 @@ export function UniverseForm({
           )}
         </Button>
       </div>
-      {state.requestId && !state.formError && (
-        <p className="text-right font-mono text-[11px] text-silver-500">
-          Request ID: {state.requestId}
-        </p>
-      )}
     </form>
   );
 }
