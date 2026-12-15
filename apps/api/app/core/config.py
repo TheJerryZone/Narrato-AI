@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,8 +13,19 @@ class Settings(BaseSettings):
     database_url: str
     redis_url: str | None = None
     cors_allowed_origins: str = "http://localhost:3000"
-    auth_mode: Literal["development", "disabled"] = "disabled"
+    auth_mode: Literal["session", "development"] = "session"
     dev_user_email: str = "dev@narrato.local"
+    web_app_url: str = "http://localhost:3000"
+    email_backend: Literal["smtp", "disabled"] = "disabled"
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_starttls: bool = True
+    email_from: str = "Narrato <no-reply@narrato.local>"
+    session_idle_hours: int = Field(default=12, gt=0)
+    session_absolute_hours: int = Field(default=24, gt=0)
+    session_remember_days: int = Field(default=30, gt=0)
     storage_backend: Literal["local", "s3"] = "local"
     storage_local_root: str = "./var/assets"
     s3_bucket: str | None = None
@@ -26,8 +37,14 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_configuration(self) -> "Settings":
+        if self.smtp_host is not None:
+            self.smtp_host = self.smtp_host.strip() or None
         if self.app_env == "production" and self.auth_mode == "development":
             raise ValueError("development authentication is not allowed in production")
+        if self.email_backend == "smtp" and not (
+            self.smtp_host and self.smtp_host.strip()
+        ):
+            raise ValueError("SMTP_HOST is required when EMAIL_BACKEND=smtp")
         if self.storage_backend == "s3" and not self.s3_bucket:
             raise ValueError("S3_BUCKET is required when STORAGE_BACKEND=s3")
         return self

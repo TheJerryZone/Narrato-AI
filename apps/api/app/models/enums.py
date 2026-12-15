@@ -3,11 +3,30 @@ from enum import StrEnum
 from sqlalchemy import Enum
 
 
-class OrganizationRole(StrEnum):
-    OWNER = "owner"
-    ADMIN = "admin"
-    MEMBER = "member"
-    VIEWER = "viewer"
+class OrganizationType(StrEnum):
+    MANGA_PUBLISHER = "manga_publisher"
+    COMIC_PUBLISHER = "comic_publisher"
+    ANIMATION_STUDIO = "animation_studio"
+    GAME_STUDIO = "game_studio"
+    ENTERTAINMENT_COMPANY = "entertainment_company"
+    INDEPENDENT_STUDIO = "independent_studio"
+    CREATIVE_AGENCY = "creative_agency"
+    OTHER = "other"
+
+
+class OrganizationSize(StrEnum):
+    SIZE_1_10 = "1_10"
+    SIZE_11_50 = "11_50"
+    SIZE_51_200 = "51_200"
+    SIZE_201_1000 = "201_1000"
+    SIZE_1001_PLUS = "1001_plus"
+
+
+class InvitationStatus(StrEnum):
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+    REVOKED = "revoked"
 
 
 class UniverseRole(StrEnum):
