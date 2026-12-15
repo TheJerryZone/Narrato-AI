@@ -9,11 +9,12 @@ from app.services.dev_seed import seed_development_data
 
 
 async def _seed_dev() -> None:
-    engine = make_engine(get_settings().database_url)
+    settings = get_settings()
+    engine = make_engine(settings.database_url)
     try:
         session_factory = make_session_factory(engine)
         async with session_factory() as session:
-            identifiers = await seed_development_data(session)
+            identifiers = await seed_development_data(session, settings.dev_user_email)
         print(json.dumps(identifiers, sort_keys=True))
     finally:
         await engine.dispose()

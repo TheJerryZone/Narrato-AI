@@ -7,13 +7,14 @@ from app.models.user import User
 from app.models.workspace import Workspace
 
 
-async def seed_development_data(session: AsyncSession) -> dict[str, str]:
-    user = await session.scalar(
-        select(User).where(func.lower(User.email) == "dev@narrato.local")
-    )
+async def seed_development_data(
+    session: AsyncSession, dev_user_email: str
+) -> dict[str, str]:
+    email = dev_user_email.strip().lower()
+    user = await session.scalar(select(User).where(func.lower(User.email) == email))
     if user is None:
         user = User(
-            email="dev@narrato.local",
+            email=email,
             display_name="Development User",
             is_active=True,
         )
