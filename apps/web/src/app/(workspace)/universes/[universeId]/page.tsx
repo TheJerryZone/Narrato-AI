@@ -54,7 +54,7 @@ export default async function UniverseArchivePage({
   return (
     <div className="pb-16">
       <ArchiveHero universe={universe} />
-      <div className="page-shell -mt-24 pt-0">
+      <div className="page-shell -mt-6 pt-0">
         <Link
           href="/universes"
           className="relative inline-flex items-center gap-2 text-xs text-silver-400 transition hover:text-silver-50"

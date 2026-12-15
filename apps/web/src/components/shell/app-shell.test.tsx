@@ -73,7 +73,7 @@ describe("AppShell", () => {
     expect(screen.getByTestId("control-deck")).toHaveAttribute("data-open", "false");
     expect(container.querySelector("[data-environment]")).toHaveAttribute(
       "data-environment",
-      "production",
+      "settings",
     );
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     expect(screen.getByTestId("control-deck")).toHaveAttribute("data-open", "true");

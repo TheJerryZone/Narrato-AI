@@ -14,7 +14,7 @@ export function ArchiveHero({ universe }: { universe: UniverseRead }) {
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/55 to-ink-950/10" />
       <div aria-hidden="true" className="archive-scanlines absolute inset-0" />
       <motion.div
-        className="page-shell relative flex h-full flex-col justify-end pb-32"
+        className="page-shell relative flex h-full flex-col justify-end pb-14"
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15, duration: 0.7, ease: [0.2, 0.7, 0.2, 1] }}

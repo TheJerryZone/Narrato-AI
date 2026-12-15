@@ -243,6 +243,6 @@ export function getCurrentNavigationLabel(pathname: string): string {
 
 export function getCurrentEnvironment(pathname: string): Environment {
   return isOrganizationPath(pathname)
-    ? "production"
+    ? "settings"
     : getCurrentNavigationItem(pathname).environment;
 }

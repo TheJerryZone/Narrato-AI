@@ -25,7 +25,9 @@ export function InvitationForm({
     initialAuthFormState,
   );
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState(roles[0]?.key ?? "");
+  const [role, setRole] = useState(
+    roles.find((item) => item.key === "writer")?.key ?? roles[0]?.key ?? "",
+  );
 
   return (
     <form action={formAction} className="space-y-5">

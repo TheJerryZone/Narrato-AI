@@ -32,7 +32,7 @@ describe("navigation", () => {
     expect(isOrganizationPath("/organization/team")).toBe(true);
     expect(isOrganizationPath("/organization-new")).toBe(false);
     expect(getCurrentNavigationLabel("/organization/team")).toBe("Organization");
-    expect(getCurrentEnvironment("/organization")).toBe("production");
+    expect(getCurrentEnvironment("/organization")).toBe("settings");
     expect(navigationItems.some((item) => item.href === "/organization")).toBe(
       false,
     );
