@@ -258,7 +258,7 @@ async def login(
     user = await session.scalar(
         select(User)
         .where(User.id == user.id)
-        .with_for_update()
+        .with_for_update(key_share=True)
         .execution_options(populate_existing=True)
     )
     if user is None or not user.is_active or user.password_hash != password_hash:
@@ -370,7 +370,7 @@ async def verify_email(
     if token.expires_at <= now:
         raise AppError("token_expired", "Verification token has expired", 400)
     user = await session.scalar(
-        select(User).where(User.id == token.user_id).with_for_update()
+        select(User).where(User.id == token.user_id).with_for_update(key_share=True)
     )
     if user is None:
         raise AppError("token_invalid", "Verification token is invalid", 400)
@@ -495,7 +495,9 @@ async def confirm_password_reset(
     now = datetime.now(UTC)
     if token.expires_at <= now:
         raise AppError("token_expired", "Password reset token has expired", 400)
-    user = await session.get(User, token.user_id)
+    user = await session.scalar(
+        select(User).where(User.id == token.user_id).with_for_update(key_share=True)
+    )
     if user is None:
         raise AppError("token_invalid", "Password reset token is invalid", 400)
     if payload.password.casefold() == user.email.casefold():

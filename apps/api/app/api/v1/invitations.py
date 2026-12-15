@@ -187,7 +187,7 @@ async def create_invitation(
     await session.scalar(
         select(Organization.id)
         .where(Organization.id == organization_id)
-        .with_for_update()
+        .with_for_update(key_share=True)
     )
     member_id = await session.scalar(
         select(OrganizationMembership.id)

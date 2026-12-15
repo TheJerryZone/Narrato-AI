@@ -145,7 +145,7 @@ async def update_member_role(
     await session.scalar(
         select(Organization.id)
         .where(Organization.id == organization_id)
-        .with_for_update()
+        .with_for_update(key_share=True)
     )
     if membership.role == RoleKey.OWNER.value and new_role.key != RoleKey.OWNER.value:
         owner_count = await session.scalar(
@@ -224,7 +224,7 @@ async def remove_member(
     await session.scalar(
         select(Organization.id)
         .where(Organization.id == organization_id)
-        .with_for_update()
+        .with_for_update(key_share=True)
     )
     if membership.role == RoleKey.OWNER.value:
         owner_count = await session.scalar(

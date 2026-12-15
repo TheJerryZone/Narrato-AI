@@ -51,7 +51,9 @@ async def create_universe(
     payload: UniverseCreate,
 ) -> UniverseRead:
     await session.scalar(
-        select(Workspace).where(Workspace.id == access.workspace.id).with_for_update()
+        select(Workspace)
+        .where(Workspace.id == access.workspace.id)
+        .with_for_update(key_share=True)
     )
     duplicate = await session.scalar(
         select(Universe.id).where(
