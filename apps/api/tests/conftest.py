@@ -8,9 +8,23 @@ from pathlib import Path
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from psycopg import sql
+from sqlalchemy.engine import make_url
 
-TEST_DATABASE_URL = "postgresql+psycopg://narrato:narrato@localhost:5433/narrato_test"
-DATABASE_SYNC_URL = TEST_DATABASE_URL.replace("+psycopg", "")
+TEST_DATABASE_URL = os.environ.get(
+    "TEST_DATABASE_URL",
+    "postgresql+psycopg://narrato:narrato@localhost:5433/narrato_test",
+)
+TEST_DATABASE_CONNECTION = make_url(TEST_DATABASE_URL)
+TEST_DATABASE_NAME = TEST_DATABASE_CONNECTION.database
+if TEST_DATABASE_NAME is None:
+    raise ValueError("TEST_DATABASE_URL must include a database name")
+DATABASE_SYNC_URL = TEST_DATABASE_CONNECTION.set(
+    drivername="postgresql"
+).render_as_string(hide_password=False)
+ADMIN_DATABASE_URL = TEST_DATABASE_CONNECTION.set(
+    drivername="postgresql", database="postgres"
+).render_as_string(hide_password=False)
 API_ROOT = Path(__file__).parents[1]
 
 os.environ.setdefault("DATABASE_URL", TEST_DATABASE_URL)
@@ -32,14 +46,14 @@ class Tenant:
 
 @pytest.fixture(scope="session", autouse=True)
 def database_setup() -> Iterator[None]:
-    with psycopg.connect(
-        "postgresql://narrato:narrato@localhost:5433/postgres", autocommit=True
-    ) as connection:
+    with psycopg.connect(ADMIN_DATABASE_URL, autocommit=True) as connection:
         exists = connection.execute(
-            "SELECT 1 FROM pg_database WHERE datname = %s", ("narrato_test",)
+            "SELECT 1 FROM pg_database WHERE datname = %s", (TEST_DATABASE_NAME,)
         ).fetchone()
         if exists is None:
-            connection.execute("CREATE DATABASE narrato_test")
+            connection.execute(
+                sql.SQL("CREATE DATABASE {}").format(sql.Identifier(TEST_DATABASE_NAME))
+            )
     environment = os.environ.copy()
     environment["DATABASE_URL"] = TEST_DATABASE_URL
     subprocess.run(
