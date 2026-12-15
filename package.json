@@ -1,0 +1,14 @@
+{
+  "name": "narrato",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "api:dev": "make api-dev",
+    "api:test": "make test",
+    "api:check": "make check",
+    "contracts:generate": "make contracts",
+    "check": "make check && npm run contracts:generate"
+  }
+}
