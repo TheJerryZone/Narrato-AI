@@ -44,6 +44,19 @@ const roles = [
   { key: "viewer", name: "Viewer", rank: 20 },
 ];
 
+type TestInvitation = {
+  id: string;
+  email: string;
+  role: string;
+  role_name: string;
+  status: "pending" | "expired";
+  invited_by_name: string | null;
+  expires_at: string;
+  last_sent_at: string;
+  send_count: number;
+  created_at: string;
+};
+
 function member(
   role: string,
   displayName: string,
@@ -61,7 +74,10 @@ function member(
   };
 }
 
-async function renderTeamPage(actorRole: "owner" | "administrator") {
+async function renderTeamPage(
+  actorRole: "owner" | "administrator",
+  invitations: TestInvitation[] = [],
+) {
   const permissions = [
     "members.read",
     "members.invite",
@@ -82,7 +98,10 @@ async function renderTeamPage(actorRole: "owner" | "administrator") {
     member("owner", "Avery Owner", "avery@example.test", false),
   ]);
   getRolesMock.mockResolvedValue(roles);
-  getInvitationsMock.mockResolvedValue([]);
+  getInvitationsMock.mockImplementation(
+    (_organizationId: string, status: string) =>
+      Promise.resolve(status === "pending" ? invitations : []),
+  );
   hasPermissionMock.mockImplementation(
     (
       context: { organization: { permissions: string[] } },
@@ -122,6 +141,31 @@ describe("organization team role controls", () => {
     const inviteRole = screen.getByRole("combobox", { name: "Role" });
     expect(
       within(inviteRole).queryByRole("option", { name: "Owner" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides invitation actions for an administrator-role invitation", async () => {
+    await renderTeamPage("administrator", [
+      {
+        id: "administrator-invitation",
+        email: "peer-admin@example.test",
+        role: "administrator",
+        role_name: "Administrator",
+        status: "pending",
+        invited_by_name: "Morgan Actor",
+        expires_at: "2026-02-01T00:00:00Z",
+        last_sent_at: "2026-01-01T00:00:00Z",
+        send_count: 1,
+        created_at: "2026-01-01T00:00:00Z",
+      },
+    ]);
+
+    expect(screen.getByText("peer-admin@example.test")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Resend" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Revoke" }),
     ).not.toBeInTheDocument();
   });
 });

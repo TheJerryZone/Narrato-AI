@@ -170,11 +170,17 @@ export default async function OrganizationTeamPage() {
             title="Pending invitations"
             organizationId={context.organization.id}
             invitations={pendingInvitations}
+            roles={roles}
+            actorRoleRank={actorRole?.rank}
+            actorIsOwner={actorIsOwner}
           />
           <InvitationList
             title="Expired invitations"
             organizationId={context.organization.id}
             invitations={expiredInvitations}
+            roles={roles}
+            actorRoleRank={actorRole?.rank}
+            actorIsOwner={actorIsOwner}
           />
         </>
       )}
@@ -186,34 +192,53 @@ function InvitationList({
   title,
   organizationId,
   invitations,
+  roles,
+  actorRoleRank,
+  actorIsOwner,
 }: {
   title: string;
   organizationId: string;
   invitations: Awaited<ReturnType<typeof getInvitations>>;
+  roles: Awaited<ReturnType<typeof getRoles>>;
+  actorRoleRank: number | undefined;
+  actorIsOwner: boolean;
 }) {
   return (
     <Surface title={title}>
       {invitations.length ? (
         <ul className="divide-y divide-white/[0.06]">
-          {invitations.map((invitation) => (
-            <li
-              key={invitation.id}
-              className="min-w-0 flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="min-w-0 text-sm font-medium text-silver-100 [overflow-wrap:anywhere]">
-                  {invitation.email}
-                </p>
-                <p className="mt-1 text-xs text-silver-500">
-                  {invitation.role_name} · expires {formatDate(invitation.expires_at)}
-                </p>
-              </div>
-              <InvitationActions
-                organizationId={organizationId}
-                invitationId={invitation.id}
-              />
-            </li>
-          ))}
+          {invitations.map((invitation) => {
+            const invitationRole = roles.find(
+              (role) => role.key === invitation.role,
+            );
+            const canManageActions =
+              actorIsOwner ||
+              (actorRoleRank !== undefined &&
+                invitationRole !== undefined &&
+                invitationRole.rank < actorRoleRank);
+
+            return (
+              <li
+                key={invitation.id}
+                className="min-w-0 flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="min-w-0 text-sm font-medium text-silver-100 [overflow-wrap:anywhere]">
+                    {invitation.email}
+                  </p>
+                  <p className="mt-1 text-xs text-silver-500">
+                    {invitation.role_name} · expires{" "}
+                    {formatDate(invitation.expires_at)}
+                  </p>
+                </div>
+                <InvitationActions
+                  organizationId={organizationId}
+                  invitationId={invitation.id}
+                  canManage={canManageActions}
+                />
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="text-sm text-silver-500">There are no invitations in this list.</p>

@@ -10,9 +10,11 @@ import {
 export function InvitationActions({
   organizationId,
   invitationId,
+  canManage,
 }: {
   organizationId: string;
   invitationId: string;
+  canManage: boolean;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
@@ -39,6 +41,8 @@ export function InvitationActions({
       if (result.ok) router.refresh();
     });
   };
+
+  if (!canManage) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
