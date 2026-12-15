@@ -6,3 +6,6 @@ from uuid import UUID
 class Principal:
     user_id: UUID
     email: str
+    session_id: UUID | None = None
+    active_organization_id: UUID | None = None
+    email_verified: bool = False

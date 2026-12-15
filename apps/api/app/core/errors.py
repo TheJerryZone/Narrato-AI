@@ -18,6 +18,7 @@ class AppError(Exception):
     message: str
     status_code: int
     details: list[dict[str, Any]] | None = None
+    headers: dict[str, str] | None = None
 
 
 class NotFoundError(AppError):
@@ -72,6 +73,7 @@ def install_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=exc.status_code,
             content=error_payload(exc.code, exc.message, exc.details),
+            headers=exc.headers,
         )
 
     @app.exception_handler(RequestValidationError)

@@ -7,11 +7,14 @@ from redis.asyncio import Redis
 
 from app.api.health import router as health_router
 from app.api.v1.router import router as v1_router
+from app.auth.rate_limit import build_rate_limiter
 from app.core.config import Settings, get_settings
 from app.core.errors import install_exception_handlers
 from app.core.logging import configure_logging
 from app.core.request_context import request_id_middleware
 from app.db.session import make_engine, make_session_factory
+from app.email.factory import build_email_sender
+from app.storage.factory import build_storage
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -30,6 +33,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.engine = engine
         application.state.session_factory = make_session_factory(engine)
         application.state.redis = redis_client
+        application.state.rate_limiter = build_rate_limiter(redis_client)
+        application.state.email_sender = build_email_sender(configured_settings)
+        application.state.storage = build_storage(configured_settings)
         try:
             yield
         finally:
@@ -43,8 +49,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_tags=[
             {"name": "health", "description": "Service health and readiness."},
             {"name": "identity", "description": "Current authenticated identity."},
+            {
+                "name": "auth",
+                "description": "Registration, sessions, and password recovery.",
+            },
+            {
+                "name": "organizations",
+                "description": "B2B organization profiles and assets.",
+            },
+            {"name": "members", "description": "Organization roles and membership."},
+            {"name": "invitations", "description": "Organization invitations."},
             {"name": "universes", "description": "Story universe management."},
-            {"name": "activity", "description": "Workspace audit activity."},
+            {"name": "activity", "description": "Workspace and organization activity."},
         ],
         lifespan=lifespan,
     )
