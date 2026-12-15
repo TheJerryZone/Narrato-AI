@@ -5,24 +5,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_principal
 from app.auth.principal import Principal
+from app.authz.catalog import PermissionKey
+from app.authz.service import WorkspaceAccess, resolve_workspace_access
 from app.db.session import get_db_session
-from app.models.enums import OrganizationRole
-from app.schemas.common import ErrorResponse, Page
+from app.schemas.common import API_ERROR_RESPONSES, ErrorResponse, Page
 from app.schemas.universe import UniverseCreate, UniverseRead
 from app.services.universe_service import (
     create_universe,
     get_universe,
     list_universes,
 )
-from app.tenancy.access import WorkspaceAccess, resolve_workspace_access
 
-router = APIRouter(tags=["universes"])
-ALL_ORGANIZATION_ROLES = set(OrganizationRole)
-WRITER_ROLES = {
-    OrganizationRole.OWNER,
-    OrganizationRole.ADMIN,
-    OrganizationRole.MEMBER,
-}
+router = APIRouter(tags=["universes"], responses=API_ERROR_RESPONSES)
 
 
 @router.get(
@@ -42,7 +36,7 @@ async def read_universes(
     session: AsyncSession = Depends(get_db_session),
 ) -> Page[UniverseRead]:
     await resolve_workspace_access(
-        session, principal, workspace_id, ALL_ORGANIZATION_ROLES
+        session, principal, workspace_id, PermissionKey.UNIVERSES_READ
     )
     items, total = await list_universes(session, workspace_id, limit, offset)
     return Page[UniverseRead](items=items, total=total, limit=limit, offset=offset)
@@ -67,7 +61,7 @@ async def create_workspace_universe(
     session: AsyncSession = Depends(get_db_session),
 ) -> UniverseRead:
     access: WorkspaceAccess = await resolve_workspace_access(
-        session, principal, workspace_id, WRITER_ROLES
+        session, principal, workspace_id, PermissionKey.UNIVERSES_CREATE
     )
     return await create_universe(session, principal, access, payload)
 
@@ -88,6 +82,6 @@ async def read_workspace_universe(
     session: AsyncSession = Depends(get_db_session),
 ) -> UniverseRead:
     await resolve_workspace_access(
-        session, principal, workspace_id, ALL_ORGANIZATION_ROLES
+        session, principal, workspace_id, PermissionKey.UNIVERSES_READ
     )
     return await get_universe(session, workspace_id, universe_id)

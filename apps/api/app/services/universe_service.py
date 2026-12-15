@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.principal import Principal
+from app.authz.service import WorkspaceAccess
 from app.core.errors import ConflictError, NotFoundError
 from app.models.enums import UniverseRole, UniverseStatus
 from app.models.universe import Universe, UniverseMembership
@@ -13,7 +14,6 @@ from app.models.user import User
 from app.models.workspace import Workspace
 from app.schemas.universe import CreatorRead, UniverseCreate, UniverseRead
 from app.services.audit_service import record_event
-from app.tenancy.access import WorkspaceAccess
 
 
 def _slugify(name: str) -> str:
