@@ -60,3 +60,17 @@ jobs:
         working-directory: apps/api
       - run: npm run generate -w @narrato/contracts
       - run: git diff --exit-code -- packages/contracts/openapi.json packages/contracts/src/schema.d.ts
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck -w @narrato/web
+      - run: npm run lint -w @narrato/web
+      - run: npm run test -w @narrato/web
+      - run: npm run build -w @narrato/web
