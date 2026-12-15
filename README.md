@@ -12,10 +12,9 @@ The Next.js application renders the workspace on the server and calls the FastAP
 ├── apps/
 │   ├── api/                 FastAPI service, migrations, and tests
 │   ├── web/                 Next.js App Router application
-│   └── mobile/              Existing mobile prototype
 ├── packages/
 │   └── contracts/           Exported OpenAPI schema and generated TypeScript types
-├── _/                       Legacy create.xyz comic prototype
+├── _/                       Legacy create.xyz comic prototype (web + mobile)
 ├── docker-compose.yml
 ├── Makefile
 ├── package.json

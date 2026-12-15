@@ -1,16 +1,35 @@
 "use client";
 
 import clsx from "clsx";
-import { motion } from "motion/react";
-import { usePathname } from "next/navigation";
+import { X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { ReadyWorkspaceContext } from "@/lib/workspace-context";
+import { organizationRoleLabel } from "@/lib/display-labels";
 import {
   isNavigationItemActive,
   navigationGroups,
   navigationItems,
 } from "@/config/navigation";
+import { BrandMark } from "@/components/shell/brand-mark";
+import { SidebarNavLink } from "@/components/shell/sidebar-nav-link";
+
+const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
+
+function subscribeToDesktop(onChange: () => void) {
+  const mediaQuery = window.matchMedia(DESKTOP_MEDIA_QUERY);
+  mediaQuery.addEventListener("change", onChange);
+  return () => mediaQuery.removeEventListener("change", onChange);
+}
+
+function getDesktopSnapshot() {
+  return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+}
+
+function getDesktopServerSnapshot() {
+  return true;
+}
 
 export function Sidebar({
   context,
@@ -23,16 +42,13 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const sidebarRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousPath = useRef(pathname);
-  const [isDesktop, setIsDesktop] = useState(false);
-
-  useEffect(() => {
-    const media = window.matchMedia("(min-width: 1024px)");
-    const update = () => setIsDesktop(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
+  const isDesktop = useSyncExternalStore(
+    subscribeToDesktop,
+    getDesktopSnapshot,
+    getDesktopServerSnapshot,
+  );
 
   useEffect(() => {
     if (previousPath.current !== pathname) {
@@ -47,7 +63,7 @@ export function Sidebar({
     const previousFocus = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    sidebarRef.current?.querySelector<HTMLElement>("a[href]")?.focus();
+    closeButtonRef.current?.focus();
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -102,36 +118,28 @@ export function Sidebar({
         aria-hidden={!isDesktop && !isOpen}
         inert={!isDesktop && !isOpen}
       >
-        <Link
-          href="/"
-          className="mb-9 flex h-12 items-center gap-3 px-2"
-          aria-label="Narrato home"
-          onClick={() => !isDesktop && onClose()}
-        >
-          <svg
-            className="size-8 text-electric-300"
-            viewBox="0 0 40 40"
-            fill="none"
-            aria-hidden="true"
+        <div className="mb-9 flex items-center justify-between">
+          <Link
+            href="/"
+            className="flex h-12 items-center gap-3 px-2"
+            aria-label="Narrato home"
+            onClick={() => !isDesktop && onClose()}
           >
-            <path
-              d="M8 25.5C8 16.4 14.7 9 23 9c4.4 0 7.8 2 9.5 5.5M32 14.5C32 23.6 25.3 31 17 31c-4.4 0-7.8-2-9.5-5.5"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M14 26V15l12 11V15"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span className="text-[13px] font-semibold tracking-[0.24em] text-silver-50">
-            NARRATO
-          </span>
-        </Link>
+            <BrandMark />
+            <span className="text-[13px] font-semibold tracking-[0.24em] text-silver-50">
+              NARRATO
+            </span>
+          </Link>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className="grid size-9 place-items-center rounded-lg border border-white/[0.08] text-silver-300 transition hover:bg-white/[0.05] hover:text-silver-50 lg:hidden"
+            aria-label="Close navigation"
+            onClick={onClose}
+          >
+            <X size={17} aria-hidden="true" />
+          </button>
+        </div>
         <nav className="flex-1 space-y-7 overflow-y-auto" aria-label="Main">
           {navigationGroups.map((group) => (
             <div key={group}>
@@ -142,7 +150,7 @@ export function Sidebar({
                 {navigationItems
                   .filter((item) => item.group === group)
                   .map((item) => (
-                    <NavigationLink
+                    <SidebarNavLink
                       key={item.id}
                       item={item}
                       active={isNavigationItemActive(pathname, item.href)}
@@ -156,7 +164,7 @@ export function Sidebar({
         <div className="mt-4 border-t border-white/[0.06] pt-4">
           {settingsItem && (
             <ul>
-              <NavigationLink
+              <SidebarNavLink
                 item={settingsItem}
                 active={isNavigationItemActive(pathname, settingsItem.href)}
                 onNavigate={() => !isDesktop && onClose()}
@@ -170,61 +178,12 @@ export function Sidebar({
             <p className="mt-1 truncate text-xs text-silver-400">
               {context.workspace.name}
             </p>
-            <p className="mt-3 text-[10px] uppercase tracking-[0.12em] text-silver-500">
-              {context.role}
+            <p className="mt-3 text-[10px] tracking-[0.12em] text-silver-500">
+              {organizationRoleLabel(context.role)}
             </p>
           </div>
         </div>
       </aside>
     </>
-  );
-}
-
-function NavigationLink({
-  item,
-  active,
-  onNavigate,
-}: {
-  item: (typeof navigationItems)[number];
-  active: boolean;
-  onNavigate: () => void;
-}) {
-  const Icon = item.icon;
-
-  return (
-    <li>
-      <Link
-        href={item.href}
-        className={clsx(
-          "relative flex min-h-10 items-center gap-3 overflow-hidden rounded-xl px-3 text-[13px] transition-colors",
-          active
-            ? "text-silver-50"
-            : "text-silver-400 hover:bg-white/[0.04] hover:text-silver-200",
-        )}
-        aria-current={active ? "page" : undefined}
-        title={item.status === "in_development" ? "In development" : undefined}
-        onClick={onNavigate}
-      >
-        {active && (
-          <motion.span
-            className="absolute inset-0 rounded-xl border border-electric-300/10 bg-electric-500/[0.1]"
-            layoutId="nav-highlight"
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            aria-hidden="true"
-          />
-        )}
-        <Icon className="relative z-10 shrink-0" size={16} aria-hidden="true" />
-        <span className="relative z-10 flex-1">{item.label}</span>
-        {item.status === "in_development" && (
-          <span
-            className="relative z-10 text-[10px] text-silver-500"
-            aria-label="In development"
-            title="In development"
-          >
-            Soon
-          </span>
-        )}
-      </Link>
-    </li>
   );
 }

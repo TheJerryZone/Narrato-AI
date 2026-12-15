@@ -42,9 +42,9 @@ export async function createUniverseAction(
     primary_language: values.primary_language,
   };
 
+  let universe: Awaited<ReturnType<typeof createUniverse>>;
   try {
-    const universe = await createUniverse(context.workspace.id, body);
-    redirect(`/universes/${universe.id}`);
+    universe = await createUniverse(context.workspace.id, body);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     return {
@@ -52,4 +52,5 @@ export async function createUniverseAction(
       values,
     };
   }
+  redirect(`/universes/${universe.id}`);
 }

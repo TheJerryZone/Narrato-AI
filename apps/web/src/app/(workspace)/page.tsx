@@ -18,7 +18,6 @@ export default async function HomePage() {
     getUniverses(context.workspace.id, 4),
     getActivity(context.workspace.id, 8),
   ]);
-  const firstName = context.user.display_name.split(/\s+/)[0];
   const characters = navigationItems.find((item) => item.id === "characters");
   const storyStudio = navigationItems.find((item) => item.id === "story-studio");
 
@@ -35,7 +34,7 @@ export default async function HomePage() {
               {context.workspace.name} · {context.organization.name}
             </p>
             <h1 className="display-heading mt-4 text-4xl text-silver-50 sm:text-5xl">
-              Welcome back, {firstName}
+              Welcome back, {context.user.display_name}
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-silver-400 sm:text-base">
               Build and steward your story universes from a single command center.

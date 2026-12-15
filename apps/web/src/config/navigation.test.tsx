@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { Sidebar } from "@/components/shell/sidebar";
 import type { ReadyWorkspaceContext } from "@/lib/workspace-context";
 import { navigationItems } from "@/config/navigation";
@@ -42,5 +43,24 @@ describe("Sidebar navigation", () => {
       );
     expect(activeLink).toHaveAttribute("aria-current", "page");
     expect(screen.getAllByLabelText("In development")).toHaveLength(8);
+  });
+
+  it("renders a focused mobile close button that closes navigation", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const { container } = render(
+      <Sidebar context={context} isOpen onClose={onClose} />,
+    );
+
+    const drawer = within(container).getByRole("dialog", {
+      name: "Workspace navigation",
+    });
+    const closeButton = within(drawer).getByRole("button", {
+      name: "Close navigation",
+    });
+
+    expect(closeButton).toHaveFocus();
+    await user.click(closeButton);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

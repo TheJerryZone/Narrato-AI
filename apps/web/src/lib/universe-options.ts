@@ -2,7 +2,13 @@ import {
   UNIVERSE_GENRES,
   UNIVERSE_TYPES,
 } from "@narrato/contracts";
-import type { UniverseGenre, UniverseType } from "@narrato/contracts";
+import type {
+  components,
+  UniverseGenre,
+  UniverseType,
+} from "@narrato/contracts";
+
+type UniverseStatus = components["schemas"]["UniverseStatus"];
 
 export const GENRE_LABELS = {
   fantasy: "Fantasy",
@@ -44,6 +50,12 @@ export const UNIVERSE_TYPE_OPTIONS: Record<
   },
 };
 
+export const UNIVERSE_STATUS_LABELS = {
+  draft: "Draft",
+  active: "Active",
+  archived: "Archived",
+} satisfies Record<UniverseStatus, string>;
+
 export const PRIMARY_LANGUAGES = [
   { tag: "en", label: "English" },
   { tag: "ja", label: "Japanese" },
@@ -61,5 +73,9 @@ export const PRIMARY_LANGUAGES = [
   { tag: "th", label: "Thai" },
   { tag: "vi", label: "Vietnamese" },
 ] as const;
+
+export function languageLabel(tag: string): string {
+  return PRIMARY_LANGUAGES.find((language) => language.tag === tag)?.label ?? tag;
+}
 
 export { UNIVERSE_GENRES, UNIVERSE_TYPES };

@@ -3,6 +3,11 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Surface } from "@/components/ui/surface";
 import { getReadiness } from "@/lib/api/data";
+import {
+  organizationRoleLabel,
+  readinessCheckLabel,
+  readinessStatusLabel,
+} from "@/lib/display-labels";
 import { getWorkspaceContext } from "@/lib/workspace-context";
 
 export default async function SettingsPage() {
@@ -43,7 +48,7 @@ export default async function SettingsPage() {
           <SettingsRow
             icon={<Shield size={17} />}
             label="Your role"
-            value={context.role}
+            value={organizationRoleLabel(context.role)}
           />
         </Surface>
         <Surface title="Workspace">
@@ -62,9 +67,9 @@ export default async function SettingsPage() {
           title="API readiness"
           action={
             <Badge
-              variant={readiness.status === "ok" ? "success" : "amber"}
+              variant={readiness.status === "ready" ? "success" : "amber"}
             >
-              {readiness.status}
+              {readinessStatusLabel(readiness.status)}
             </Badge>
           }
         >
@@ -84,7 +89,7 @@ export default async function SettingsPage() {
                         : "neutral"
                   }
                 >
-                  {status.replaceAll("_", " ")}
+                  {readinessCheckLabel(status)}
                 </Badge>
               </li>
             ))}

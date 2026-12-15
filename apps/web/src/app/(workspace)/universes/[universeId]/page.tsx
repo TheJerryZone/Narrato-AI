@@ -8,7 +8,12 @@ import { Surface } from "@/components/ui/surface";
 import { ApiError } from "@/lib/api/errors";
 import { getUniverse } from "@/lib/api/data";
 import { formatDate } from "@/lib/format";
-import { GENRE_LABELS, UNIVERSE_TYPE_OPTIONS } from "@/lib/universe-options";
+import {
+  GENRE_LABELS,
+  languageLabel,
+  UNIVERSE_STATUS_LABELS,
+  UNIVERSE_TYPE_OPTIONS,
+} from "@/lib/universe-options";
 import { getWorkspaceContext } from "@/lib/workspace-context";
 
 export default async function UniverseDetailPage({
@@ -43,7 +48,7 @@ export default async function UniverseDetailPage({
         <div>
           <div className="mb-3 flex items-center gap-2">
             <Badge variant={universe.status === "active" ? "success" : "neutral"}>
-              {universe.status}
+              {UNIVERSE_STATUS_LABELS[universe.status]}
             </Badge>
             <span className="font-mono text-xs text-silver-500">
               {universe.slug}
@@ -70,7 +75,7 @@ export default async function UniverseDetailPage({
             />
             <MetadataItem
               label="Primary language"
-              value={universe.primary_language}
+              value={languageLabel(universe.primary_language)}
               icon={<Languages size={15} />}
             />
             <MetadataItem

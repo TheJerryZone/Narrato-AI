@@ -2,7 +2,12 @@ import { ArrowUpRight, Clock3, Languages } from "lucide-react";
 import Link from "next/link";
 import type { UniverseRead } from "@narrato/contracts";
 import { Badge } from "@/components/ui/badge";
-import { GENRE_LABELS, UNIVERSE_TYPE_OPTIONS } from "@/lib/universe-options";
+import {
+  GENRE_LABELS,
+  languageLabel,
+  UNIVERSE_STATUS_LABELS,
+  UNIVERSE_TYPE_OPTIONS,
+} from "@/lib/universe-options";
 import { formatRelativeTime } from "@/lib/format";
 
 export function UniverseCard({ universe }: { universe: UniverseRead }) {
@@ -30,7 +35,7 @@ export function UniverseCard({ universe }: { universe: UniverseRead }) {
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-silver-400">
         <span className="inline-flex items-center gap-1.5">
           <Languages size={13} aria-hidden="true" />
-          {universe.primary_language}
+          {languageLabel(universe.primary_language)}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Clock3 size={13} aria-hidden="true" />
@@ -39,7 +44,7 @@ export function UniverseCard({ universe }: { universe: UniverseRead }) {
       </div>
       <div className="mt-4">
         <Badge variant={universe.status === "active" ? "success" : "neutral"}>
-          {universe.status}
+          {UNIVERSE_STATUS_LABELS[universe.status]}
         </Badge>
       </div>
     </Link>
