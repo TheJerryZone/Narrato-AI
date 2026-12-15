@@ -160,6 +160,9 @@ async def update_member_role(
             )
     if membership.role != new_role.key:
         old_role = membership.role
+        member = await session.get(User, user_id)
+        if member is None:
+            raise NotFoundError("member_not_found", "Organization member not found")
         membership.role = new_role.key
         record_event(
             session,
@@ -169,7 +172,13 @@ async def update_member_role(
             action="member.role_changed",
             target_type="member",
             target_id=user_id,
-            metadata={"from": old_role, "to": new_role.key},
+            metadata={
+                "member_name": member.display_name,
+                "from": old_role,
+                "from_name": target_role.name,
+                "to": new_role.key,
+                "to_name": new_role.name,
+            },
         )
     await session.flush()
     response = await _member(session, organization_id, user_id, principal.user_id)
@@ -198,6 +207,9 @@ async def remove_member(
         .with_for_update()
     )
     if membership is None:
+        raise NotFoundError("member_not_found", "Organization member not found")
+    member = await session.get(User, user_id)
+    if member is None:
         raise NotFoundError("member_not_found", "Organization member not found")
     target_role = await session.get(Role, membership.role)
     if target_role is None:
@@ -241,7 +253,7 @@ async def remove_member(
         action="member.removed",
         target_type="member",
         target_id=user_id,
-        metadata={},
+        metadata={"member_name": member.display_name},
     )
     await session.delete(membership)
     await session.commit()

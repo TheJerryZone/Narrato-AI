@@ -242,7 +242,11 @@ async def create_invitation(
         action="member.invited",
         target_type="invitation",
         target_id=invitation.id,
-        metadata={"email": payload.email, "role": role.key},
+        metadata={
+            "email": payload.email,
+            "role": role.key,
+            "role_name": role.name,
+        },
     )
     await session.commit()
     delivery = await _invitation_email(
@@ -344,7 +348,7 @@ async def revoke_invitation(
         action="invitation.revoked",
         target_type="invitation",
         target_id=invitation.id,
-        metadata={},
+        metadata={"email": invitation.email},
     )
     await session.commit()
     return Response(status_code=204)
@@ -393,6 +397,9 @@ async def accept_invitation(
             "Invitation email does not match the account email",
             403,
         )
+    role = await session.get(Role, invitation.role_key)
+    if role is None:
+        raise NotFoundError("role_not_found", "Invitation role not found")
     organization_id = invitation.organization_id
     membership_id = await session.scalar(
         select(OrganizationMembership.id).where(
@@ -430,7 +437,7 @@ async def accept_invitation(
         action="invitation.accepted",
         target_type="invitation",
         target_id=invitation.id,
-        metadata={"role": invitation.role_key},
+        metadata={"role": role.key, "role_name": role.name},
     )
     await session.commit()
     return InvitationAcceptResponse(organization_id=organization_id)

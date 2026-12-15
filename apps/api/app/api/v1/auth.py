@@ -34,6 +34,7 @@ from app.models.identity import (
     UserSession,
 )
 from app.models.invitation import Invitation
+from app.models.rbac import Role
 from app.models.user import User
 from app.models.workspace import Workspace
 from app.schemas.auth import (
@@ -147,6 +148,9 @@ async def register(
                 "Invitation email does not match the account email",
                 403,
             )
+        role = await session.get(Role, invitation.role_key)
+        if role is None:
+            raise NotFoundError("role_not_found", "Invitation role not found")
         organization_id = invitation.organization_id
         await add_member_to_default_workspace(
             session,
@@ -171,7 +175,7 @@ async def register(
             action="invitation.accepted",
             target_type="invitation",
             target_id=invitation.id,
-            metadata={"role": invitation.role_key},
+            metadata={"role": role.key, "role_name": role.name},
         )
     else:
         assert payload.organization is not None
