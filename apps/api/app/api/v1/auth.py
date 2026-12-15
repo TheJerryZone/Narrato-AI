@@ -233,8 +233,8 @@ async def login(
     limiter: RateLimiter = request.app.state.rate_limiter
     email_key = rate_limit_key("login-email", payload.email)
     ip_key = rate_limit_key("login-ip", get_client_ip(request))
-    email_limit = await limiter.check(email_key, 5, 900)
-    ip_limit = await limiter.check(ip_key, 30, 900)
+    email_limit = await limiter.hit(email_key, 5, 900)
+    ip_limit = await limiter.hit(ip_key, 30, 900)
     if not email_limit.allowed or not ip_limit.allowed:
         retry_after_s = max(
             result.retry_after_s
@@ -255,8 +255,6 @@ async def login(
             verify_password, payload.password, password_hash
         )
     if user is None or not user.is_active or not is_valid:
-        await limiter.hit(email_key, 5, 900)
-        await limiter.hit(ip_key, 30, 900)
         raise AppError("invalid_credentials", "Invalid email or password", 401)
 
     assert password_hash is not None
@@ -267,8 +265,6 @@ async def login(
         .execution_options(populate_existing=True)
     )
     if user is None or not user.is_active or user.password_hash != password_hash:
-        await limiter.hit(email_key, 5, 900)
-        await limiter.hit(ip_key, 30, 900)
         raise AppError("invalid_credentials", "Invalid email or password", 401)
 
     if needs_rehash(password_hash):

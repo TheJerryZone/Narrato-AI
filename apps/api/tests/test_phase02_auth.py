@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.api.v1 import auth as auth_module
 from app.auth.passwords import hash_password
+from app.auth.rate_limit import MemoryRateLimiter, rate_limit_key
 from app.auth.tokens import hash_token
 from app.email.sender import DisabledEmailSender, MemoryEmailSender
 from tests.conftest import DATABASE_SYNC_URL
@@ -297,6 +298,58 @@ def test_successful_login_resets_email_failure_counter(
         json={"email": "avery@example.test", "password": _PASSWORD},
     )
     assert blocked.status_code == 429
+
+
+def test_login_charges_limits_before_verification_and_resets_email_only(
+    session_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _register(session_client, "avery@example.test")
+    limiter = MemoryRateLimiter()
+    operations: list[tuple[str, str]] = []
+    original_hit = limiter.hit
+    original_reset = limiter.reset
+    original_verify = auth_module.verify_password
+
+    async def record_hit(key: str, limit: int, window_s: int):
+        operations.append(("hit", key))
+        return await original_hit(key, limit, window_s)
+
+    async def record_reset(key: str) -> None:
+        operations.append(("reset", key))
+        await original_reset(key)
+
+    def record_verify(password: str, stored_hash: str) -> bool:
+        operations.append(("verify", ""))
+        return original_verify(password, stored_hash)
+
+    limiter.hit = record_hit
+    limiter.reset = record_reset
+    session_client.app.state.rate_limiter = limiter
+    monkeypatch.setattr(auth_module, "verify_password", record_verify)
+    email_key = rate_limit_key("login-email", "avery@example.test")
+
+    failed = session_client.post(
+        "/api/v1/auth/login",
+        json={"email": "avery@example.test", "password": "incorrect-password"},
+    )
+    assert failed.status_code == 401
+    assert operations[0] == ("hit", email_key)
+    assert operations[1][0] == "hit"
+    assert operations[1][1].startswith("login-ip:")
+    assert operations[2] == ("verify", "")
+
+    operations.clear()
+    successful = session_client.post(
+        "/api/v1/auth/login",
+        json={"email": "avery@example.test", "password": _PASSWORD},
+    )
+    assert successful.status_code == 200
+    assert operations[0] == ("hit", email_key)
+    assert operations[1][0] == "hit"
+    assert operations[1][1].startswith("login-ip:")
+    assert operations[2] == ("verify", "")
+    assert operations[3] == ("reset", email_key)
 
 
 def test_sessions_remember_revoke_and_logout(session_client: TestClient) -> None:
