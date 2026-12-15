@@ -32,7 +32,11 @@ describe("MobileDock", () => {
       "aria-current",
       "page",
     );
-    fireEvent.click(within(nav).getByRole("button", { name: "Open control deck" }));
+    const openDeckButton = within(nav).getByRole("button", {
+      name: "Open control deck",
+    });
+    expect(openDeckButton.querySelector("svg")).toHaveClass("pointer-events-none");
+    fireEvent.click(openDeckButton);
     expect(onOpenDeck).toHaveBeenCalledOnce();
   });
 });

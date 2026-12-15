@@ -34,7 +34,7 @@ export function MobileDock({ onOpenDeck }: { onOpenDeck: () => void }) {
         className="mx-1 grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-b from-electric-400 to-electric-600 text-white shadow-[0_8px_30px_rgba(59,108,246,0.5)]"
         aria-label="Open control deck"
       >
-        <LayoutGrid size={20} aria-hidden="true" />
+        <LayoutGrid size={20} aria-hidden="true" className="pointer-events-none" />
       </button>
       {DOCK.slice(2).map(({ href, label, icon: Icon }) => (
         <Link key={href} href={href} className={linkClass} aria-current={isNavigationItemActive(pathname, href) ? "page" : undefined}>

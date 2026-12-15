@@ -54,21 +54,25 @@ export default async function CommandDeckPage() {
         />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        {activity ? (
-          <ActivityStream items={activity.items} />
-        ) : (
-          <section className="deck-panel rounded-[28px] p-6 text-sm text-silver-500">
-            Studio activity is visible to editors, directors and administrators.
-          </section>
-        )}
-        <StudioIdentity
-          organization={organization}
-          workspace={workspace}
-          members={members}
-          pendingInvitations={invitations ? invitations.length : null}
-          canInvite={canInvite}
-        />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          {activity ? (
+            <ActivityStream items={activity.items} />
+          ) : (
+            <section className="deck-panel rounded-[28px] p-6 text-sm text-silver-500">
+              Studio activity is visible to editors, directors and administrators.
+            </section>
+          )}
+        </div>
+        <div className="min-w-0">
+          <StudioIdentity
+            organization={organization}
+            workspace={workspace}
+            members={members}
+            pendingInvitations={invitations ? invitations.length : null}
+            canInvite={canInvite}
+          />
+        </div>
       </div>
 
       <SystemsStrip />

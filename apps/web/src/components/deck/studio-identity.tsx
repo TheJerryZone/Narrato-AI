@@ -23,15 +23,15 @@ export function StudioIdentity({
   canInvite: boolean;
 }) {
   return (
-    <section aria-labelledby="studio-title" className="deck-panel rounded-[28px] p-6">
+    <section aria-labelledby="studio-title" className="deck-panel min-w-0 rounded-[28px] p-6">
       <div className="flex items-start gap-4">
         <StudioMark organizationId={organization.id} name={organization.name} hasLogo={organization.has_logo} size="lg" />
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[10px] tracking-[0.34em] text-amber-300 uppercase">
             {ORGANIZATION_TYPE_LABELS[organization.organization_type]}
           </p>
-          <h2 id="studio-title" className="mt-1 truncate text-xl font-medium text-silver-50">{organization.name}</h2>
-          <p className="mt-0.5 text-xs text-silver-500">
+          <h2 id="studio-title" className="mt-1 min-w-0 truncate text-xl font-medium text-silver-50">{organization.name}</h2>
+          <p className="mt-0.5 min-w-0 truncate text-xs text-silver-500">
             {workspace.name} · You are{" "}
             {organizationRoleLabel(organization.role, organization.role_name)}
           </p>
@@ -41,8 +41,8 @@ export function StudioIdentity({
         </Link>
       </div>
       {members && (
-        <div className="mt-6 flex items-center justify-between gap-4 border-t border-white/[0.06] pt-5">
-          <div>
+        <div className="mt-6 flex min-w-0 items-center justify-between gap-4 border-t border-white/[0.06] pt-5">
+          <div className="min-w-0">
             <p className="text-xs text-silver-500">Crew</p>
             <div className="mt-2 flex -space-x-2">
               {members.slice(0, 6).map((member) => (
@@ -61,7 +61,7 @@ export function StudioIdentity({
               )}
             </div>
           </div>
-          <p className="text-right text-sm text-silver-200">
+          <p className="min-w-0 truncate text-right text-sm text-silver-200">
             {members.length} {members.length === 1 ? "member" : "members"}
             {pendingInvitations !== null && (
               <span className="block text-xs text-silver-500">{pendingInvitations} pending invitations</span>

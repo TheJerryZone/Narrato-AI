@@ -40,7 +40,7 @@ export function AppShell({
       <SystemsRail />
       <div className="pb-28 lg:pb-0 lg:pl-[84px]">
         <ContextBar context={context} onOpenDeck={openDeck} />
-        <main>{children}</main>
+        <main className="relative z-0 isolate">{children}</main>
       </div>
       <MobileDock onOpenDeck={openDeck} />
       <ControlDeck open={deckOpen} onClose={closeDeck} />

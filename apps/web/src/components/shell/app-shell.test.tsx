@@ -75,6 +75,7 @@ describe("AppShell", () => {
       "data-environment",
       "settings",
     );
+    expect(screen.getByRole("main")).toHaveClass("relative", "z-0", "isolate");
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     expect(screen.getByTestId("control-deck")).toHaveAttribute("data-open", "true");
     fireEvent.keyDown(document, { key: "k", ctrlKey: true });

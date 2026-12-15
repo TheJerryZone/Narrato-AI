@@ -90,7 +90,7 @@ export default async function OrganizationTeamPage() {
               return (
                 <li
                   key={member.user_id}
-                  className="flex flex-col gap-4 py-4 first:pt-0 last:pb-0 lg:flex-row lg:items-center"
+                  className="min-w-0 flex flex-col gap-4 py-4 first:pt-0 last:pb-0 lg:flex-row lg:items-center"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-silver-100">
@@ -101,7 +101,7 @@ export default async function OrganizationTeamPage() {
                         </span>
                       )}
                     </p>
-                    <p className="mt-1 truncate text-xs text-silver-500">
+                    <p className="mt-1 min-w-0 text-xs text-silver-500 [overflow-wrap:anywhere]">
                       {member.email}
                     </p>
                   </div>
@@ -198,10 +198,10 @@ function InvitationList({
           {invitations.map((invitation) => (
             <li
               key={invitation.id}
-              className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+              className="min-w-0 flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-silver-100">
+                <p className="min-w-0 text-sm font-medium text-silver-100 [overflow-wrap:anywhere]">
                   {invitation.email}
                 </p>
                 <p className="mt-1 text-xs text-silver-500">
