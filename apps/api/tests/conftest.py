@@ -11,6 +11,9 @@ from fastapi.testclient import TestClient
 from psycopg import sql
 from sqlalchemy.engine import make_url
 
+from app.auth.rate_limit import MemoryRateLimiter
+from app.email.sender import MemoryEmailSender
+
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
     "postgresql+psycopg://narrato:narrato@localhost:5433/narrato_test",
@@ -71,6 +74,8 @@ def clear_database(database_setup: None) -> Iterator[None]:
         connection.execute(
             """
             TRUNCATE TABLE audit_events, universe_memberships, universes,
+                workspace_memberships, invitations, user_sessions,
+                email_verification_tokens, password_reset_tokens,
                 organization_memberships, workspaces, organizations, users
             CASCADE
             """
@@ -87,6 +92,22 @@ def client() -> Iterator[TestClient]:
         dev_user_email="dev@narrato.local",
     )
     with TestClient(create_app(settings)) as test_client:
+        test_client.app.state.email_sender = MemoryEmailSender()
+        test_client.app.state.rate_limiter = MemoryRateLimiter()
+        yield test_client
+
+
+@pytest.fixture
+def session_client() -> Iterator[TestClient]:
+    settings = Settings(
+        database_url=TEST_DATABASE_URL,
+        app_env="test",
+        auth_mode="session",
+        dev_user_email="dev@narrato.local",
+    )
+    with TestClient(create_app(settings)) as test_client:
+        test_client.app.state.email_sender = MemoryEmailSender()
+        test_client.app.state.rate_limiter = MemoryRateLimiter()
         yield test_client
 
 
@@ -98,6 +119,7 @@ def tenant_factory() -> Callable[..., Tenant]:
         role: str = "owner",
     ) -> Tenant:
         with psycopg.connect(DATABASE_SYNC_URL) as connection:
+            role_key = {"admin": "administrator", "member": "editor"}.get(role, role)
             user = connection.execute(
                 """
                 INSERT INTO users (email, display_name, is_active)
@@ -119,16 +141,24 @@ def tenant_factory() -> Callable[..., Tenant]:
                 INSERT INTO organization_memberships (organization_id, user_id, role)
                 VALUES (%s, %s, %s)
                 """,
-                (organization[0], user[0], role),
+                (organization[0], user[0], role_key),
             )
             workspace = connection.execute(
                 """
-                INSERT INTO workspaces (organization_id, name, slug)
-                VALUES (%s, 'Main Workspace', 'main')
+                INSERT INTO workspaces (organization_id, name, slug, is_default)
+                VALUES (%s, 'Main Workspace', 'main', true)
                 RETURNING id
                 """,
                 (organization[0],),
             ).fetchone()
+            connection.execute(
+                """
+                INSERT INTO workspace_memberships
+                    (workspace_id, organization_id, user_id)
+                VALUES (%s, %s, %s)
+                """,
+                (workspace[0], organization[0], user[0]),
+            )
         return Tenant(
             user_id=str(user[0]),
             email=email.lower(),

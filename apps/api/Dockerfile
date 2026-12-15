@@ -19,7 +19,9 @@ COPY migrations ./migrations
 COPY app ./app
 RUN uv sync --frozen --no-dev
 
-RUN useradd --create-home --uid 10001 appuser && chown -R appuser:appuser /app
+RUN useradd --create-home --uid 10001 appuser \
+    && mkdir -p /app/var/assets \
+    && chown -R appuser:appuser /app
 USER appuser
 
 EXPOSE 8000

@@ -1,10 +1,9 @@
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.enums import OrganizationRole
 from app.models.organization import Organization, OrganizationMembership
 from app.models.user import User
-from app.models.workspace import Workspace
+from app.models.workspace import Workspace, WorkspaceMembership
 
 
 async def seed_development_data(
@@ -42,25 +41,51 @@ async def seed_development_data(
             OrganizationMembership(
                 organization_id=organization.id,
                 user_id=user.id,
-                role=OrganizationRole.OWNER,
+                role="owner",
             )
         )
-    elif membership.role != OrganizationRole.OWNER:
-        membership.role = OrganizationRole.OWNER
+    elif membership.role != "owner":
+        membership.role = "owner"
 
     workspace = await session.scalar(
         select(Workspace).where(
             Workspace.organization_id == organization.id,
-            Workspace.slug == "main",
+            Workspace.is_default.is_(True),
         )
     )
+    if workspace is None:
+        workspace = await session.scalar(
+            select(Workspace).where(
+                Workspace.organization_id == organization.id,
+                Workspace.slug == "main",
+            )
+        )
     if workspace is None:
         workspace = Workspace(
             organization_id=organization.id,
             name="Main Workspace",
             slug="main",
+            is_default=True,
         )
         session.add(workspace)
+        await session.flush()
+    elif not workspace.is_default:
+        workspace.is_default = True
+
+    workspace_membership = await session.scalar(
+        select(WorkspaceMembership).where(
+            WorkspaceMembership.workspace_id == workspace.id,
+            WorkspaceMembership.user_id == user.id,
+        )
+    )
+    if workspace_membership is None:
+        session.add(
+            WorkspaceMembership(
+                workspace_id=workspace.id,
+                organization_id=organization.id,
+                user_id=user.id,
+            )
+        )
 
     await session.commit()
     return {

@@ -21,6 +21,37 @@ def test_s3_requires_bucket() -> None:
         )
 
 
+def test_smtp_requires_host() -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            database_url="postgresql+psycopg://localhost/narrato",
+            email_backend="smtp",
+        )
+    with pytest.raises(ValidationError):
+        Settings(
+            database_url="postgresql+psycopg://localhost/narrato",
+            email_backend="smtp",
+            smtp_host="  ",
+        )
+
+
+def test_smtp_host_is_trimmed() -> None:
+    settings = Settings(
+        database_url="postgresql+psycopg://localhost/narrato",
+        email_backend="smtp",
+        smtp_host=" localhost ",
+    )
+
+    assert settings.smtp_host == "localhost"
+
+
+def test_session_auth_is_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("AUTH_MODE", raising=False)
+    settings = Settings(database_url="postgresql+psycopg://localhost/narrato")
+
+    assert settings.auth_mode == "session"
+
+
 def test_settings_repr_masks_secrets() -> None:
     settings = Settings(
         database_url="postgresql+psycopg://localhost/narrato",

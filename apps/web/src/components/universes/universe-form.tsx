@@ -24,8 +24,10 @@ import { Textarea } from "@/components/ui/textarea";
 const initialState: UniverseFormState = { fieldErrors: {} };
 
 export function UniverseForm({
+  workspaceId,
   initialState: formState = initialState,
 }: {
+  workspaceId: string;
   initialState?: UniverseFormState;
 }) {
   const [state, formAction, pending] = useActionState(
@@ -49,6 +51,7 @@ export function UniverseForm({
       className="space-y-7"
       onReset={(event) => event.preventDefault()}
     >
+      <input type="hidden" name="workspace_id" value={workspaceId} />
       {state.formError && (
         <Alert variant="error">
           <p>{state.formError}</p>

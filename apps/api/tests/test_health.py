@@ -32,7 +32,7 @@ def test_readiness_returns_503_when_database_is_unreachable() -> None:
     settings = Settings(
         database_url="postgresql+psycopg://invalid:invalid@127.0.0.1:1/unavailable",
         app_env="test",
-        auth_mode="disabled",
+        auth_mode="session",
     )
     with TestClient(create_app(settings)) as client:
         response = client.get("/health/ready")
@@ -51,3 +51,26 @@ def test_unknown_route_uses_error_envelope(client: TestClient) -> None:
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "not_found"
     assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
+
+
+def test_cors_allows_only_configured_methods_and_exposes_request_id(
+    client: TestClient,
+) -> None:
+    response = client.options(
+        "/api/v1/auth/login",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Authorization,Content-Type,X-Request-ID",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["Access-Control-Allow-Origin"] == "http://localhost:3000"
+    assert response.headers["Access-Control-Allow-Methods"] == (
+        "GET, POST, PATCH, PUT, DELETE, OPTIONS"
+    )
+    assert "Authorization" in response.headers["Access-Control-Allow-Headers"]
+    assert "X-Request-ID" in response.headers["Access-Control-Allow-Headers"]
+    actual_request = client.get("/health", headers={"Origin": "http://localhost:3000"})
+    assert actual_request.headers["Access-Control-Expose-Headers"] == "X-Request-ID"

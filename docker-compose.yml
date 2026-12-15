@@ -25,22 +25,38 @@ services:
       timeout: 3s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+
   api:
     build:
       context: ./apps/api
     environment:
       APP_ENV: development
-      AUTH_MODE: development
+      AUTH_MODE: session
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-narrato}:${POSTGRES_PASSWORD:-narrato}@postgres:5432/${POSTGRES_DB:-narrato}
       REDIS_URL: redis://redis:6379/0
       CORS_ALLOWED_ORIGINS: http://localhost:3000
+      WEB_APP_URL: http://localhost:3000
+      EMAIL_BACKEND: smtp
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_STARTTLS: "false"
+      STORAGE_LOCAL_ROOT: /app/var/assets
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      - api-assets:/app/var/assets
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
   web:
     build:
@@ -54,4 +70,5 @@ services:
       - api
 
 volumes:
+  api-assets:
   narrato_postgres_data:

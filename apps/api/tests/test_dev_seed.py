@@ -18,8 +18,34 @@ def test_seed_dev_uses_configured_development_email(
     monkeypatch.setattr("app.cli.get_settings", lambda: settings)
 
     asyncio.run(_seed_dev())
+    asyncio.run(_seed_dev())
 
     with psycopg.connect(DATABASE_SYNC_URL) as connection:
         email = connection.execute("SELECT email FROM users").fetchone()
+        membership = connection.execute(
+            """
+            SELECT organization_memberships.role, workspaces.is_default,
+                   count(workspace_memberships.id)
+            FROM organization_memberships
+            JOIN workspaces
+              ON workspaces.organization_id = organization_memberships.organization_id
+            LEFT JOIN workspace_memberships
+              ON workspace_memberships.workspace_id = workspaces.id
+             AND workspace_memberships.user_id = organization_memberships.user_id
+            GROUP BY organization_memberships.role, workspaces.is_default
+            """
+        ).fetchone()
+        counts = connection.execute(
+            """
+            SELECT
+                (SELECT count(*) FROM users),
+                (SELECT count(*) FROM organizations),
+                (SELECT count(*) FROM organization_memberships),
+                (SELECT count(*) FROM workspaces),
+                (SELECT count(*) FROM workspace_memberships)
+            """
+        ).fetchone()
 
     assert email == ("local-narrator@example.test",)
+    assert membership == ("owner", True, 1)
+    assert counts == (1, 1, 1, 1, 1)

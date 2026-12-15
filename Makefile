@@ -1,7 +1,7 @@
 .PHONY: dev-infra api-dev web-dev web-check migrate seed test contracts check
 
 dev-infra:
-	docker compose up -d postgres redis
+	docker compose up -d postgres redis mailpit
 
 api-dev:
 	cd apps/api && uv run --env-file .env uvicorn app.main:app --reload

@@ -18,6 +18,9 @@ describe("display labels", () => {
     });
     expect(organizationRoleLabel("owner")).toBe("Owner");
     expect(organizationRoleLabel("custom")).toBe("custom");
+    expect(organizationRoleLabel("custom", "Creative partner")).toBe(
+      "Creative partner",
+    );
   });
 
   it("shows human-readable readiness states", () => {

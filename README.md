@@ -5,7 +5,7 @@ It brings world foundations, creative workflows, and team context into one focus
 
 ## Architecture
 
-The Next.js application renders the workspace on the server and calls the FastAPI service through a server-only backend-for-frontend. API request and response types come from the generated `@narrato/contracts` package. PostgreSQL with pgvector stores application data, while Redis is available for service infrastructure.
+The Next.js application renders the workspace on the server and calls the FastAPI service through a server-only backend-for-frontend. API request and response types come from the generated `@narrato/contracts` package. PostgreSQL with pgvector stores application data, Redis supports rate limits, and Mailpit captures local email.
 
 ```text
 .
@@ -42,7 +42,7 @@ The Next.js application renders the workspace on the server and calls the FastAP
 
 ## Run locally
 
-From the repository root, copy the local environment examples and start PostgreSQL and Redis:
+From the repository root, copy the local environment examples and start PostgreSQL, Redis, and Mailpit:
 
 ```sh
 cp .env.example .env
@@ -77,18 +77,18 @@ Open [http://localhost:3000](http://localhost:3000) for Narrato and [http://loca
 
 ## Run with Docker Compose
 
-Copy the root environment file, build the API and web images, start the data services, then migrate and seed through the API image:
+Copy the root environment file, build the API and web images, start the data services and Mailpit, then migrate and seed through the API image:
 
 ```sh
 cp .env.example .env
 docker compose build api web
-docker compose up -d postgres redis
+docker compose up -d postgres redis mailpit
 docker compose run --rm api uv run alembic upgrade head
 docker compose run --rm api uv run python -m app.cli seed-dev
 docker compose up -d api web
 ```
 
-The web application is available at [http://localhost:3000](http://localhost:3000), the API at [http://localhost:8000](http://localhost:8000), and the interactive API documentation at [http://localhost:8000/docs](http://localhost:8000/docs). Compose maps PostgreSQL to port 5433 and Redis to port 6380 to avoid the default host ports.
+The web application is available at [http://localhost:3000](http://localhost:3000), the API at [http://localhost:8000](http://localhost:8000), interactive API documentation at [http://localhost:8000/docs](http://localhost:8000/docs), and the Mailpit inbox at [http://localhost:8025](http://localhost:8025). SMTP is available on port 1025. Compose binds published ports to loopback; PostgreSQL is on 5433 and Redis is on 6380.
 
 ## Checks and tests
 
@@ -115,13 +115,31 @@ docker compose build api web
 
 | Service | Variable | Purpose |
 | --- | --- | --- |
+| Compose | `POSTGRES_USER` | Local PostgreSQL user |
+| Compose | `POSTGRES_PASSWORD` | Local PostgreSQL password; replace outside local development |
+| Compose | `POSTGRES_DB` | Local PostgreSQL database |
+| Compose | `POSTGRES_PORT` | Loopback-published PostgreSQL port |
+| Compose | `REDIS_PORT` | Loopback-published Redis port |
+| Compose | `MAILPIT_SMTP_PORT` | Loopback-published local SMTP port |
+| Compose | `MAILPIT_UI_PORT` | Loopback-published Mailpit web UI port |
 | API | `APP_ENV` | Runtime environment: development, test, or production |
 | API | `LOG_LEVEL` | Structured log level |
 | API | `DATABASE_URL` | PostgreSQL connection URL; required |
 | API | `REDIS_URL` | Optional Redis connection URL |
 | API | `CORS_ALLOWED_ORIGINS` | Comma-separated browser origins |
-| API | `AUTH_MODE` | `development` for the local identity or `disabled` |
+| API | `AUTH_MODE` | `session` for password-based sessions or `development` for the local identity |
 | API | `DEV_USER_EMAIL` | Email for the seeded development identity |
+| API | `WEB_APP_URL` | Base URL used in verification, reset, and invitation links |
+| API | `EMAIL_BACKEND` | `smtp` or `disabled` |
+| API | `SMTP_HOST` | SMTP host; required when `EMAIL_BACKEND=smtp` |
+| API | `SMTP_PORT` | SMTP port |
+| API | `SMTP_USERNAME` | Optional SMTP username |
+| API | `SMTP_PASSWORD` | Optional SMTP password |
+| API | `SMTP_STARTTLS` | Whether to upgrade SMTP with STARTTLS |
+| API | `EMAIL_FROM` | Sender shown on outgoing email |
+| API | `SESSION_IDLE_HOURS` | Idle lifetime for non-remembered sessions |
+| API | `SESSION_ABSOLUTE_HOURS` | Absolute lifetime for non-remembered sessions |
+| API | `SESSION_REMEMBER_DAYS` | Idle and absolute lifetime for remembered sessions |
 | API | `STORAGE_BACKEND` | `local` or `s3` |
 | API | `STORAGE_LOCAL_ROOT` | Local asset storage directory |
 | API | `S3_BUCKET` | Required when the S3 storage backend is enabled |
@@ -132,11 +150,13 @@ docker compose build api web
 | API | `AI_DEFAULT_PROVIDER` | Optional provider registry selection; no provider is wired yet |
 | Web | `NARRATO_API_URL` | Server-only API base URL; `http://localhost:8000` locally and `http://api:8000` in Compose |
 
-The root `.env` configures Compose's `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT`, and `REDIS_PORT`. Keep local `.env` files untracked and do not put secrets in browser-visible variables.
+The root `.env` configures Compose's PostgreSQL credentials and database plus PostgreSQL, Redis, and Mailpit ports. Keep local `.env` files untracked and do not put secrets in browser-visible variables.
+
+The API trusts `X-Narrato-Client-IP` and `X-Narrato-Client-User-Agent` when present. Do not expose the API publicly without a trusted proxy that strips client-supplied copies and sets these headers itself.
 
 ## Current status
 
-- Development identity only; no real authentication yet.
+- Password-based session authentication, email verification, password reset, organization membership, RBAC, and invitations are available through the API. The web app has not yet been wired to the session flow and still uses the development identity.
 - No AI provider is wired.
 - The S3 backend has not been tested against a real bucket.
 - Characters, story drafting, canon intelligence, multiverse, simulation, studio, IP expansion, and analytics workflows are not available yet.

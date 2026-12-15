@@ -1,5 +1,8 @@
+import { cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { vi } from "vitest";
+import { afterEach, vi } from "vitest";
+
+afterEach(cleanup);
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
@@ -14,3 +17,9 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: vi.fn(),
   })),
 });
+
+if (typeof window.requestAnimationFrame !== "function") {
+  window.requestAnimationFrame = (callback) =>
+    window.setTimeout(() => callback(performance.now()), 0);
+  window.cancelAnimationFrame = (handle) => window.clearTimeout(handle);
+}

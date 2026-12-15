@@ -10,6 +10,7 @@ export class ApiError extends Error {
     message: string,
     readonly requestId?: string,
     readonly details: ErrorDetail["details"] = null,
+    readonly retryAfter?: string | null,
   ) {
     super(message);
     this.name = "ApiError";
@@ -50,10 +51,18 @@ export function apiErrorFromResponse(
     error?.message ?? "The Narrato API request failed.",
     error?.request_id ?? response.headers.get("X-Request-ID") ?? undefined,
     error?.details,
+    response.headers.get("Retry-After"),
   );
 }
 
 export function unwrapApiResponse<T>(result: OpenApiResult<T>): T {
+  if (
+    result.response.status === 204 &&
+    result.error === undefined &&
+    result.data === undefined
+  ) {
+    return undefined as T;
+  }
   if (!result.response.ok || result.error !== undefined || result.data === undefined) {
     throw apiErrorFromResponse(result.error, result.response);
   }
