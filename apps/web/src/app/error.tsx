@@ -38,7 +38,7 @@ export default function ApplicationError({
           {unreachable
             ? "Start the API with make api-dev, then try again."
             : authenticationRequired
-              ? "For local development, set AUTH_MODE=development and run make seed."
+              ? "Sign in again to continue."
               : "Narrato could not load this page. Try again, or check the API logs if the issue continues."}
         </p>
         {apiError?.requestId && (
@@ -46,7 +46,16 @@ export default function ApplicationError({
             Request ID: <span className="font-mono">{apiError.requestId}</span>
           </Alert>
         )}
-        <Button className="mt-6" variant="secondary" onClick={reset}>
+        {authenticationRequired && (
+          <Button className="mt-6" href="/api/auth/expire" variant="secondary">
+            Sign in
+          </Button>
+        )}
+        <Button
+          className={authenticationRequired ? "mt-3" : "mt-6"}
+          variant="secondary"
+          onClick={reset}
+        >
           Try again
         </Button>
       </div>
