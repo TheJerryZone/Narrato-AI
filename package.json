@@ -1,0 +1,18 @@
+{
+  "name": "narrato",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "packages/*"
+  ],
+  "scripts": {
+    "api:dev": "make api-dev",
+    "api:test": "make test",
+    "api:check": "make check",
+    "contracts:generate": "make contracts",
+    "check": "make check && npm run contracts:generate",
+    "web:dev": "npm run dev -w @narrato/web",
+    "web:build": "npm run build -w @narrato/web",
+    "web:check": "npm run typecheck -w @narrato/web && npm run lint -w @narrato/web && npm run test -w @narrato/web"
+  }
+}

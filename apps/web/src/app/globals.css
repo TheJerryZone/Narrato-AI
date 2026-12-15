@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #05070f;
+  --color-ink-900: #090d1a;
+  --color-ink-850: #0c1222;
+  --color-ink-800: #111830;
+  --color-ink-700: #1a2240;
+  --color-ink-600: #263052;
+  --color-charcoal-900: #0d0f14;
+  --color-charcoal-800: #15181f;
+  --color-silver-50: #f4f6fb;
+  --color-silver-200: #d5dae6;
+  --color-silver-400: #9aa3ba;
+  --color-silver-500: #727b94;
+  --color-electric-300: #8fb4ff;
+  --color-electric-400: #5b8cff;
+  --color-electric-500: #3b6cf6;
+  --color-electric-600: #2a53d4;
+  --color-violet-400: #a08bff;
+  --color-violet-500: #7c63f2;
+  --color-amber-300: #ffd58a;
+  --color-amber-400: #f5b454;
+  --color-amber-500: #e09a2c;
+  --color-success: #4fd1a5;
+  --color-danger: #ff6b7d;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-instrument-serif);
+}
+
+:root {
+  color-scheme: dark;
+  background: #05070f;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 48% -12%, rgb(91 140 255 / 8%), transparent 35rem),
+    #05070f;
+  color: #d5dae6;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid #5b8cff;
+  outline-offset: 3px;
+}
+
+.surface {
+  border: 1px solid rgb(255 255 255 / 6%);
+  background: rgb(12 18 34 / 80%);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 4%),
+    0 18px 40px rgb(0 0 0 / 16%);
+}
+
+.surface-raised {
+  border-color: rgb(143 180 255 / 18%);
+  background: #111830;
+}
+
+.page-shell {
+  width: min(100% - 48px, 1440px);
+  margin-inline: auto;
+  padding-block: 34px 64px;
+}
+
+.display-heading {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+@media (max-width: 640px) {
+  .page-shell {
+    width: min(100% - 32px, 1440px);
+    padding-block: 24px 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
