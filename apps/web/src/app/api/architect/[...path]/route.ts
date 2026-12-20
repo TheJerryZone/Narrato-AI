@@ -64,13 +64,14 @@ async function proxy(
     "content-type",
     "content-disposition",
     "x-content-type-options",
-    "cache-control",
     "x-request-id",
     "retry-after",
   ]) {
     const value = upstream.headers.get(headerName);
     if (value) responseHeaders.set(headerName, value);
   }
+  responseHeaders.set("cache-control", "private, no-store");
+  responseHeaders.set("vary", "Cookie");
 
   if (upstream.status === 204) {
     return new NextResponse(null, { status: 204, headers: responseHeaders });

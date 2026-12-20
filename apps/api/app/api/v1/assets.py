@@ -145,7 +145,7 @@ async def read_asset_content(
     data = request.app.state.storage.get(asset.storage_key)
     headers = {
         "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "private, max-age=300",
+        "Cache-Control": "private, no-store",
     }
     if not asset.content_type.startswith("image/"):
         headers["Content-Disposition"] = (
