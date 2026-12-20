@@ -1110,7 +1110,23 @@ async def approve_suggestions_batch(
                 )
             )
     if errors:
+        universe_id = universe.id
         await session.rollback()
+        stale_ids = [
+            err.suggestion_id for err in errors if err.code == "suggestion_stale"
+        ]
+        if stale_ids:
+            stale_rows = list(
+                await session.scalars(
+                    select(AISuggestion).where(
+                        AISuggestion.universe_id == universe_id,
+                        AISuggestion.id.in_(stale_ids),
+                    )
+                )
+            )
+            for stale_row in stale_rows:
+                stale_row.status = AISuggestionStatus.SUPERSEDED
+            await session.commit()
         raise AppError(
             "batch_approve_failed",
             "One or more suggestions could not be approved",

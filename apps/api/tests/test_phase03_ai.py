@@ -244,5 +244,12 @@ def test_batch_approve_rolls_back_atomically_on_stale_update(
             for e in client.get(f"/api/v1/universes/{uid}/entities").json()["items"]
         ]
         assert "Should Roll Back" not in names
+
+        # Stale suggestion is marked superseded so pending queue only keeps valid proposals
+        pending = client.get(
+            f"/api/v1/universes/{uid}/ai/suggestions?status=pending"
+        ).json()
+        assert len(pending) == 1
+        assert pending[0]["payload"]["name"] == "Should Roll Back"
     finally:
         client.app.dependency_overrides.clear()
