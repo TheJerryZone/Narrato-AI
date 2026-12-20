@@ -150,10 +150,15 @@ def test_atlas_maps_features_validation_and_routes(
     assert detail.json()["routes"][0]["label"] == "Salt Road"
 
     # Soft-delete hides mapped feature; restore recovers geometry intact
-    assert client.delete(f"/api/v1/universes/{uid}/entities/{city_a}").status_code == 204
+    assert (
+        client.delete(f"/api/v1/universes/{uid}/entities/{city_a}").status_code == 204
+    )
     hidden = client.get(f"/api/v1/universes/{uid}/atlas/maps/{map_id}").json()
     assert len(hidden["features"]) == 1
-    assert client.post(f"/api/v1/universes/{uid}/entities/{city_a}/restore").status_code == 200
+    assert (
+        client.post(f"/api/v1/universes/{uid}/entities/{city_a}/restore").status_code
+        == 200
+    )
     recovered = client.get(f"/api/v1/universes/{uid}/atlas/maps/{map_id}").json()
     assert len(recovered["features"]) == 2
     assert any(

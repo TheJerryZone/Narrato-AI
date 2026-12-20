@@ -239,7 +239,10 @@ def test_batch_approve_rolls_back_atomically_on_stale_update(
         assert batch.status_code == 409
 
         # Earlier valid suggestion must NOT have been committed
-        names = [e["name"] for e in client.get(f"/api/v1/universes/{uid}/entities").json()["items"]]
+        names = [
+            e["name"]
+            for e in client.get(f"/api/v1/universes/{uid}/entities").json()["items"]
+        ]
         assert "Should Roll Back" not in names
     finally:
         client.app.dependency_overrides.clear()
