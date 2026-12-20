@@ -33,7 +33,10 @@ class Settings(BaseSettings):
     s3_region: str | None = None
     s3_access_key_id: SecretStr | None = None
     s3_secret_access_key: SecretStr | None = None
-    ai_default_provider: str | None = None
+    ai_default_provider: Literal["gemini"] | None = None
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    ai_request_timeout_s: float = Field(default=60.0, gt=0, le=300)
 
     @model_validator(mode="after")
     def validate_configuration(self) -> "Settings":
@@ -47,6 +50,12 @@ class Settings(BaseSettings):
             raise ValueError("SMTP_HOST is required when EMAIL_BACKEND=smtp")
         if self.storage_backend == "s3" and not self.s3_bucket:
             raise ValueError("S3_BUCKET is required when STORAGE_BACKEND=s3")
+        if self.ai_default_provider == "gemini" and not (
+            self.gemini_api_key and self.gemini_api_key.get_secret_value().strip()
+        ):
+            raise ValueError(
+                "GEMINI_API_KEY is required when AI_DEFAULT_PROVIDER=gemini"
+            )
         return self
 
     @property

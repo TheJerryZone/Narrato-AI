@@ -30,6 +30,7 @@ class Universe(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             ondelete="CASCADE",
         ),
         UniqueConstraint("workspace_id", "slug"),
+        UniqueConstraint("id", "organization_id"),
         Index(
             "ix_universes_workspace_created_at", "workspace_id", text("created_at DESC")
         ),
@@ -43,6 +44,8 @@ class Universe(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     name: Mapped[str] = mapped_column(String(160), nullable=False)
+    tagline: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    custom_genre: Mapped[str | None] = mapped_column(String(80), nullable=True)
     slug: Mapped[str] = mapped_column(String(180), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     genre: Mapped[UniverseGenre] = mapped_column(

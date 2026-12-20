@@ -12,7 +12,10 @@ type UniverseStatus = components["schemas"]["UniverseStatus"];
 
 export const GENRE_LABELS = {
   fantasy: "Fantasy",
+  dark_fantasy: "Dark fantasy",
   science_fiction: "Science fiction",
+  cyberpunk: "Cyberpunk",
+  post_apocalyptic: "Post-apocalyptic",
   action: "Action",
   adventure: "Adventure",
   drama: "Drama",
@@ -24,6 +27,9 @@ export const GENRE_LABELS = {
   slice_of_life: "Slice of life",
   historical: "Historical",
   supernatural: "Supernatural",
+  anime_manga: "Anime & manga",
+  superhero: "Superhero",
+  hybrid: "Original hybrid",
   sports: "Sports",
   other: "Other",
 } satisfies Record<UniverseGenre, string>;

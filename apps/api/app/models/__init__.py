@@ -1,3 +1,15 @@
+from app.models.architect import (
+    AIGeneration,
+    AISuggestion,
+    AtlasFeature,
+    AtlasLayer,
+    AtlasMap,
+    EntityRelationship,
+    UniverseAsset,
+    UniverseEntity,
+    UniverseSettings,
+    UniverseVersion,
+)
 from app.models.audit import AuditEvent
 from app.models.identity import (
     EmailVerificationToken,
@@ -12,6 +24,11 @@ from app.models.user import User
 from app.models.workspace import Workspace, WorkspaceMembership
 
 __all__ = [
+    "AIGeneration",
+    "AISuggestion",
+    "AtlasFeature",
+    "AtlasLayer",
+    "AtlasMap",
     "AuditEvent",
     "EmailVerificationToken",
     "Invitation",
@@ -21,7 +38,12 @@ __all__ = [
     "Permission",
     "Role",
     "RolePermission",
+    "EntityRelationship",
     "Universe",
+    "UniverseAsset",
+    "UniverseEntity",
+    "UniverseSettings",
+    "UniverseVersion",
     "UniverseMembership",
     "User",
     "UserSession",

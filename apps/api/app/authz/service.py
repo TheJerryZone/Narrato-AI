@@ -9,6 +9,7 @@ from app.authz.catalog import PermissionKey, RoleKey
 from app.core.errors import NotFoundError, PermissionDeniedError
 from app.models.organization import Organization, OrganizationMembership
 from app.models.rbac import Role, RolePermission
+from app.models.universe import Universe
 from app.models.workspace import Workspace, WorkspaceMembership
 
 
@@ -115,6 +116,27 @@ async def resolve_workspace_access(
     )
     require(access, permission)
     return access
+
+
+@dataclass(frozen=True, slots=True)
+class UniverseAccess:
+    universe: Universe
+    workspace_access: WorkspaceAccess
+
+
+async def resolve_universe_access(
+    session: AsyncSession,
+    principal: Principal,
+    universe_id: UUID,
+    permission: PermissionKey,
+) -> UniverseAccess:
+    universe = await session.scalar(select(Universe).where(Universe.id == universe_id))
+    if universe is None:
+        raise NotFoundError("universe_not_found", "Universe not found")
+    workspace_access = await resolve_workspace_access(
+        session, principal, universe.workspace_id, permission
+    )
+    return UniverseAccess(universe=universe, workspace_access=workspace_access)
 
 
 def can_manage(

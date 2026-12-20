@@ -12,7 +12,10 @@ export type UniverseType = components["schemas"]["UniverseType"];
 
 export const UNIVERSE_GENRES = [
   "fantasy",
+  "dark_fantasy",
   "science_fiction",
+  "cyberpunk",
+  "post_apocalyptic",
   "action",
   "adventure",
   "drama",
@@ -24,6 +27,9 @@ export const UNIVERSE_GENRES = [
   "slice_of_life",
   "historical",
   "supernatural",
+  "anime_manga",
+  "superhero",
+  "hybrid",
   "sports",
   "other",
 ] as const satisfies readonly UniverseGenre[];

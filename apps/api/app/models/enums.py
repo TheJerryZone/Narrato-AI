@@ -48,6 +48,12 @@ class UniverseGenre(StrEnum):
     COMEDY = "comedy"
     SLICE_OF_LIFE = "slice_of_life"
     HISTORICAL = "historical"
+    DARK_FANTASY = "dark_fantasy"
+    CYBERPUNK = "cyberpunk"
+    POST_APOCALYPTIC = "post_apocalyptic"
+    ANIME_MANGA = "anime_manga"
+    SUPERHERO = "superhero"
+    HYBRID = "hybrid"
     SUPERNATURAL = "supernatural"
     SPORTS = "sports"
     OTHER = "other"
@@ -64,6 +70,115 @@ class UniverseStatus(StrEnum):
     DRAFT = "draft"
     ACTIVE = "active"
     ARCHIVED = "archived"
+
+
+class WorldConfiguration(StrEnum):
+    SINGLE_PLANET = "single_planet"
+    MULTIPLE_PLANETS = "multiple_planets"
+    MULTIPLE_DIMENSIONS = "multiple_dimensions"
+    GALAXY = "galaxy"
+    PARALLEL_REALITIES = "parallel_realities"
+    ABSTRACT = "abstract"
+    CUSTOM = "custom"
+
+
+class EntityType(StrEnum):
+    WORLD = "world"
+    CONTINENT = "continent"
+    REGION = "region"
+    LOCATION = "location"
+    CIVILIZATION = "civilization"
+    CULTURE = "culture"
+    LANGUAGE = "language"
+    HISTORICAL_PERIOD = "historical_period"
+    HISTORICAL_EVENT = "historical_event"
+    RULE = "rule"
+    MAGIC_SYSTEM = "magic_system"
+    TECHNOLOGY_SYSTEM = "technology_system"
+    SPECIES = "species"
+    ECOSYSTEM = "ecosystem"
+    RESOURCE = "resource"
+    PHENOMENON = "phenomenon"
+    CHARACTER = "character"
+
+
+class CanonStatus(StrEnum):
+    DRAFT = "draft"
+    CANON = "canon"
+    RETCONNED = "retconned"
+
+
+class EntityOrigin(StrEnum):
+    MANUAL = "manual"
+    AI = "ai"
+    IMPORT = "import"
+
+
+class VersionOperation(StrEnum):
+    CREATE = "create"
+    UPDATE = "update"
+    DELETE = "delete"
+    RESTORE = "restore"
+    REVERT = "revert"
+
+
+class VersionSource(StrEnum):
+    MANUAL = "manual"
+    AI_SUGGESTION = "ai_suggestion"
+    IMPORT = "import"
+
+
+class AIGenerationKind(StrEnum):
+    CONCEPT = "concept"
+    WORLD = "world"
+    GEOGRAPHY = "geography"
+    CIVILIZATIONS = "civilizations"
+    HISTORY = "history"
+    RULES = "rules"
+    ENVIRONMENT = "environment"
+    RELATIONSHIPS = "relationships"
+    CONSISTENCY = "consistency"
+    QUESTION = "question"
+
+
+class AIGenerationStatus(StrEnum):
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+class AISuggestionKind(StrEnum):
+    CREATE_ENTITY = "create_entity"
+    UPDATE_ENTITY = "update_entity"
+    UPDATE_SETTINGS = "update_settings"
+    CREATE_RELATIONSHIP = "create_relationship"
+
+
+class AISuggestionStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    SUPERSEDED = "superseded"
+
+
+class AtlasLayerKind(StrEnum):
+    POLITICAL = "political"
+    PHYSICAL = "physical"
+    HISTORICAL = "historical"
+    CULTURAL = "cultural"
+    CUSTOM = "custom"
+
+
+class AtlasGeometryType(StrEnum):
+    POINT = "point"
+    POLYGON = "polygon"
+    POLYLINE = "polyline"
+
+
+class AssetKind(StrEnum):
+    REFERENCE_ART = "reference_art"
+    MAP_ILLUSTRATION = "map_illustration"
+    DOCUMENT = "document"
+    OTHER = "other"
 
 
 def enum_type(enum_class: type[StrEnum], name: str) -> Enum:

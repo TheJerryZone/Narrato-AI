@@ -2,7 +2,10 @@ import type { UniverseGenre } from "@narrato/contracts";
 
 const PALETTES: Record<string, [string, string, string]> = {
   fantasy: ["#f5b454", "#7c63f2", "#0d1430"],
+  dark_fantasy: ["#c96d54", "#48266d", "#09060e"],
   science_fiction: ["#8fb4ff", "#3b6cf6", "#060b1d"],
+  cyberpunk: ["#ff5ec4", "#2ce0ff", "#090516"],
+  post_apocalyptic: ["#e09b58", "#6d503a", "#100b08"],
   action: ["#ff8a5b", "#d4402a", "#14080a"],
   adventure: ["#ffd58a", "#3fa7a0", "#071718"],
   drama: ["#d5dae6", "#6b7699", "#0b0d16"],
@@ -14,6 +17,9 @@ const PALETTES: Record<string, [string, string, string]> = {
   slice_of_life: ["#ffd3a8", "#7fb7d9", "#0c121a"],
   historical: ["#e7c38f", "#8a5a33", "#120c07"],
   supernatural: ["#a08bff", "#36d6c4", "#070a18"],
+  anime_manga: ["#ff7ba9", "#5c7cfa", "#0c081a"],
+  superhero: ["#ffd452", "#3b82f6", "#070d1e"],
+  hybrid: ["#b392ff", "#52d1b8", "#070c18"],
   sports: ["#7dffb0", "#2a8cff", "#06121a"],
   other: ["#9aa3ba", "#5b8cff", "#090d1a"],
 };

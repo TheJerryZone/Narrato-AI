@@ -46,12 +46,34 @@ export async function createUniverseAction(
     redirect("/organization/new");
   }
 
+  const tagline = formValue(formData, "tagline").trim();
+  const customGenre = formValue(formData, "custom_genre").trim();
+  const worldConfig = formValue(formData, "world_configuration").trim();
+  const coreConcept = formValue(formData, "core_concept").trim();
+  const centralConflict = formValue(formData, "central_conflict").trim();
+  const definingRules = formValue(formData, "defining_rules").trim();
+  const calendarName = formValue(formData, "calendar_name").trim();
+  const timeUnitLabel = formValue(formData, "time_unit_label").trim();
+
+  const settingsPayload: Record<string, unknown> = {};
+  if (worldConfig) settingsPayload.world_configuration = worldConfig;
+  if (coreConcept) settingsPayload.core_concept = coreConcept;
+  if (centralConflict) settingsPayload.central_conflict = centralConflict;
+  if (definingRules) settingsPayload.defining_rules = definingRules;
+  if (calendarName) settingsPayload.calendar_name = calendarName;
+  if (timeUnitLabel) settingsPayload.time_unit_label = timeUnitLabel;
+
   const body: UniverseCreate = {
     name: values.name.trim(),
     description: values.description.trim() || null,
     genre: values.genre as UniverseGenre,
     universe_type: values.universe_type as UniverseType,
     primary_language: values.primary_language,
+    ...(tagline ? { tagline } : {}),
+    ...(customGenre ? { custom_genre: customGenre } : {}),
+    ...(Object.keys(settingsPayload).length > 0
+      ? { settings: settingsPayload }
+      : {}),
   };
 
   let universe: Awaited<ReturnType<typeof createUniverse>>;

@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
+from app.ai.factory import build_ai_registry
 from app.api.health import router as health_router
 from app.api.v1.router import router as v1_router
 from app.auth.rate_limit import build_rate_limiter
@@ -36,6 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.rate_limiter = build_rate_limiter(redis_client)
         application.state.email_sender = build_email_sender(configured_settings)
         application.state.storage = build_storage(configured_settings)
+        application.state.ai_registry = build_ai_registry(configured_settings)
         try:
             yield
         finally:
@@ -60,11 +62,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {"name": "members", "description": "Organization roles and membership."},
             {"name": "invitations", "description": "Organization invitations."},
             {"name": "universes", "description": "Story universe management."},
+            {
+                "name": "architect",
+                "description": "Universe Architect entities, relationships, timeline, graph, and insights.",
+            },
+            {
+                "name": "atlas",
+                "description": "Living Atlas maps, layers, and features.",
+            },
+            {"name": "assets", "description": "Universe visual assets and documents."},
+            {"name": "transfer", "description": "Universe export and import."},
+            {
+                "name": "ai",
+                "description": "AI worldbuilding generation, suggestions, and Universe Intelligence.",
+            },
             {"name": "activity", "description": "Workspace and organization activity."},
         ],
         lifespan=lifespan,
     )
     application.state.settings = configured_settings
+    application.state.ai_registry = build_ai_registry(configured_settings)
     application.include_router(health_router)
     application.include_router(v1_router)
     application.add_middleware(

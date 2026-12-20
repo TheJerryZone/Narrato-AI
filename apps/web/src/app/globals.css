@@ -313,3 +313,55 @@ textarea {
   background: repeating-linear-gradient(0deg, rgb(255 255 255 / 1.6%) 0 1px, transparent 1px 4px);
   mix-blend-mode: overlay;
 }
+
+.atlas-label {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  paint-order: stroke;
+  stroke: #040811;
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.atlas-label-region {
+  font-family: var(--font-instrument-serif), serif;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-style: italic;
+  opacity: 0.85;
+}
+
+.atlas-feature:focus-visible {
+  outline: none;
+}
+
+.atlas-feature:focus-visible rect,
+.atlas-feature:focus-visible path {
+  stroke: #ffffff;
+}
+
+.atlas-route {
+  stroke-dasharray: 6 6;
+  animation: atlas-route-flow 1.6s linear infinite;
+}
+
+@keyframes atlas-route-flow {
+  to { stroke-dashoffset: -24; }
+}
+
+.atlas-pulse {
+  transform-origin: center;
+  animation: atlas-pulse 1.8s ease-out infinite;
+}
+
+@keyframes atlas-pulse {
+  from { transform: scale(0.6); opacity: 1; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-route, .atlas-pulse { animation: none; }
+}
