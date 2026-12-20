@@ -200,6 +200,74 @@ export function UniverseForm({
           </Select>
         )}
       </Field>
+
+      <details className="rounded-2xl border border-white/[0.08] bg-ink-900/50 p-5" open>
+        <summary className="cursor-pointer font-mono text-[11px] tracking-[0.2em] text-electric-300 uppercase">
+          Birth of a Universe — Cosmology & Creative Foundation (optional)
+        </summary>
+        <div className="mt-5 space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="tagline" label="Tagline" hint="One evocative line capturing the world's promise.">
+              {({ id }) => (
+                <Input id={id} name="tagline" maxLength={200} placeholder="e.g. Where tides remember the dead" />
+              )}
+            </Field>
+            <Field id="custom_genre" label="Original / hybrid genre label" hint="Define a completely original genre if you wish.">
+              {({ id }) => (
+                <Input id={id} name="custom_genre" maxLength={80} placeholder="e.g. Pelagic Mythpunk" />
+              )}
+            </Field>
+          </div>
+
+          <Field id="world_configuration" label="World configuration" hint="Choose the cosmological scale of this universe.">
+            {({ id }) => (
+              <Select id={id} name="world_configuration" defaultValue="">
+                <option value="">Choose later...</option>
+                <option value="single_planet">Single planet</option>
+                <option value="multiple_planets">Multiple planets</option>
+                <option value="multiple_dimensions">Multiple dimensions</option>
+                <option value="galaxy">Entire galaxy</option>
+                <option value="parallel_realities">Parallel realities</option>
+                <option value="abstract">Abstract fictional world</option>
+                <option value="custom">Custom configuration</option>
+              </Select>
+            )}
+          </Field>
+
+          <Field id="core_concept" label="Core concept" hint="What makes this world unmistakably different?">
+            {({ id }) => (
+              <Textarea id={id} name="core_concept" rows={2} maxLength={4000} placeholder="The foundational premise..." />
+            )}
+          </Field>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="central_conflict" label="Central conflict" hint="The enduring tension driving stories here.">
+              {({ id }) => (
+                <Textarea id={id} name="central_conflict" rows={2} maxLength={2000} placeholder="What forces collide?" />
+              )}
+            </Field>
+            <Field id="defining_rules" label="Defining rules" hint="What laws or constraints govern reality?">
+              {({ id }) => (
+                <Textarea id={id} name="defining_rules" rows={2} maxLength={2000} placeholder="Physics, magic, or social axioms..." />
+              )}
+            </Field>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="calendar_name" label="Fictional calendar name" hint="Used to order your Chronicle timeline.">
+              {({ id }) => (
+                <Input id={id} name="calendar_name" maxLength={80} placeholder="Standard reckoning" />
+              )}
+            </Field>
+            <Field id="time_unit_label" label="Time unit" hint="e.g. year, cycle, tide, age.">
+              {({ id }) => (
+                <Input id={id} name="time_unit_label" maxLength={40} placeholder="year" />
+              )}
+            </Field>
+          </div>
+        </div>
+      </details>
+
       <div className="flex flex-col-reverse gap-3 border-t border-white/[0.06] pt-5 sm:flex-row sm:justify-between">
         <Button href="/universes" variant="ghost">
           <ArrowLeft size={15} aria-hidden="true" />
