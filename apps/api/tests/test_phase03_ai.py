@@ -185,3 +185,61 @@ def test_ask_filters_unknown_references_and_provider_error_records_failure(
         assert any(g["status"] == "failed" for g in gens)
     finally:
         client.app.dependency_overrides.clear()
+
+
+def test_batch_approve_rolls_back_atomically_on_stale_update(
+    client: TestClient, tenant_factory: Callable[..., Tenant]
+) -> None:
+    tenant = tenant_factory()
+    uid = _create_universe(client, tenant.workspace_id)
+    world_id = client.post(
+        f"/api/v1/universes/{uid}/entities",
+        json={"entity_type": "world", "name": "Existing World"},
+    ).json()["id"]
+
+    fake = FakeProvider(
+        {
+            "entities": [
+                {
+                    "temp_key": "new_civ",
+                    "entity_type": "civilization",
+                    "name": "Should Roll Back",
+                }
+            ],
+            "updates": [
+                {
+                    "entity_id": world_id,
+                    "summary": "AI updated summary",
+                }
+            ],
+            "relationships": [],
+        }
+    )
+    client.app.dependency_overrides[get_ai_provider] = lambda: fake
+    try:
+        gen = client.post(
+            f"/api/v1/universes/{uid}/ai/generations",
+            json={"kind": "consistency"},
+        )
+        assert gen.status_code == 201
+        sugs = gen.json()["suggestions"]
+        assert len(sugs) == 2
+
+        # Bump Existing World version so the update suggestion is now stale
+        upd = client.patch(
+            f"/api/v1/universes/{uid}/entities/{world_id}",
+            json={"expected_version": 1, "summary": "Manual edit"},
+        )
+        assert upd.status_code == 200
+
+        batch = client.post(
+            f"/api/v1/universes/{uid}/ai/suggestions/approve-batch",
+            json={"suggestion_ids": [s["id"] for s in sugs], "canon_status": "canon"},
+        )
+        assert batch.status_code == 409
+
+        # Earlier valid suggestion must NOT have been committed
+        names = [e["name"] for e in client.get(f"/api/v1/universes/{uid}/entities").json()["items"]]
+        assert "Should Roll Back" not in names
+    finally:
+        client.app.dependency_overrides.clear()

@@ -373,6 +373,7 @@ async def update_universe_settings(
     universe: Universe,
     payload: UniverseSettingsWrite,
     actor_user_id: UUID | None,
+    commit: bool = True,
 ) -> UniverseSettingsRead:
     settings = await session.scalar(
         select(UniverseSettings)
@@ -407,6 +408,9 @@ async def update_universe_settings(
         target_id=universe.id,
         metadata={"universe_id": str(universe.id), "universe_name": universe.name},
     )
-    await session.commit()
-    await session.refresh(settings)
+    if commit:
+        await session.commit()
+        await session.refresh(settings)
+    else:
+        await session.flush()
     return _settings_read(settings)

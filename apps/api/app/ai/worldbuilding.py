@@ -881,6 +881,7 @@ async def _apply_suggestion(
     canon_status: CanonStatus,
     actor_user_id: UUID | None,
     can_approve: bool,
+    commit_on_stale: bool = True,
 ) -> None:
     if sug.status != AISuggestionStatus.PENDING:
         raise ConflictError(
@@ -921,8 +922,9 @@ async def _apply_suggestion(
         target_id = UUID(str(data["target_entity_id"]))
         target = await get_entity(session, universe.id, target_id, lock=True)
         if sug.base_version is not None and target.version != sug.base_version:
-            sug.status = AISuggestionStatus.SUPERSEDED
-            await session.commit()
+            if commit_on_stale:
+                sug.status = AISuggestionStatus.SUPERSEDED
+                await session.commit()
             raise ConflictError(
                 "suggestion_stale",
                 "The target entity changed after this suggestion was generated",
@@ -976,6 +978,7 @@ async def _apply_suggestion(
             universe=universe,
             payload=UniverseSettingsWrite.model_validate(data),
             actor_user_id=actor_user_id,
+            commit=False,
         )
 
     sug.status = AISuggestionStatus.APPROVED
@@ -1097,6 +1100,7 @@ async def approve_suggestions_batch(
                 canon_status=canon_status,
                 actor_user_id=actor_user_id,
                 can_approve=can_approve,
+                commit_on_stale=False,
             )
             applied.append(sug.id)
         except AppError as exc:
