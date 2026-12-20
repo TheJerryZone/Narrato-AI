@@ -329,7 +329,7 @@ export function WorldForge({
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {editable && (
             <form
               onSubmit={handleCreateEntity}
@@ -342,7 +342,7 @@ export function WorldForge({
                 <select
                   value={newType}
                   onChange={(e) => setNewType(e.target.value as EntityType)}
-                  className="rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-xs text-silver-100"
+                  className="w-full min-w-0 max-w-full rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-xs text-silver-100"
                 >
                   {ALL_ENTITY_TYPES.map((t) => (
                     <option key={t} value={t}>
@@ -355,14 +355,14 @@ export function WorldForge({
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Entity name..."
-                  className="rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-xs text-silver-100"
+                  className="w-full min-w-0 rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-xs text-silver-100"
                 />
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <select
                   value={newParent}
                   onChange={(e) => setNewParent(e.target.value)}
-                  className="rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-xs text-silver-100"
+                  className="w-full min-w-0 max-w-full rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-xs text-silver-100"
                 >
                   <option value="">No parent (root)</option>
                   {entities.map((e) => (
@@ -378,7 +378,7 @@ export function WorldForge({
                     value={newSortKey}
                     onChange={(e) => setNewSortKey(e.target.value)}
                     placeholder="Chronology sort number"
-                    className="rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-xs text-silver-100"
+                    className="w-full min-w-0 rounded-xl border border-white/10 bg-ink-950 px-3 py-2 text-xs text-silver-100"
                   />
                 )}
               </div>
@@ -461,7 +461,7 @@ export function WorldForge({
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {selected ? (
             <EntityEditorPanel
               key={`${selected.id}-${selected.version}`}

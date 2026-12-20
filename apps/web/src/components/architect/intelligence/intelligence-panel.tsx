@@ -2,6 +2,7 @@
 
 import { Check, CheckCheck, Send, Sparkles, X } from "lucide-react";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import {
   architectFetch,
   type AIStatusResponse,
@@ -154,9 +155,9 @@ export function IntelligencePanel({
     }
   };
 
-  return (
+  const drawer = (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex justify-end bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-label="Universe Intelligence"
     >
@@ -400,4 +401,8 @@ export function IntelligencePanel({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(drawer, document.body)
+    : drawer;
 }
