@@ -524,16 +524,6 @@ async def delete_entity(
             changed_fields=["deleted"],
             operation_id=operation_id,
         )
-    from sqlalchemy import delete as sql_delete
-
-    from app.models.architect import AtlasFeature
-
-    await session.execute(
-        sql_delete(AtlasFeature).where(
-            AtlasFeature.universe_id == universe.id,
-            AtlasFeature.entity_id.in_(target_ids),
-        )
-    )
     for target in targets:
         target.deleted_at = now
         target.deleted_by_user_id = actor_user_id

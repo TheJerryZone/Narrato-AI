@@ -89,7 +89,12 @@ async def export_universe(
     )
     features = list(
         await session.scalars(
-            select(AtlasFeature).where(AtlasFeature.universe_id == universe.id)
+            select(AtlasFeature)
+            .join(UniverseEntity, UniverseEntity.id == AtlasFeature.entity_id)
+            .where(
+                AtlasFeature.universe_id == universe.id,
+                UniverseEntity.deleted_at.is_(None),
+            )
         )
     )
     assets = list(
