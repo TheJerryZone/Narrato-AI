@@ -157,7 +157,7 @@ export function IntelligencePanel({
 
   const drawer = (
     <div
-      className="fixed inset-0 z-[70] flex justify-end bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-label="Universe Intelligence"
     >
