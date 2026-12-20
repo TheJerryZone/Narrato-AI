@@ -1,6 +1,7 @@
 """Single write path for universe entities and relationships, with version history."""
 
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -213,6 +214,8 @@ def _jsonable(value: object) -> object:
         return str(value)
     if isinstance(value, datetime):
         return value.isoformat()
+    if isinstance(value, Decimal):
+        return float(value)
     return value
 
 
@@ -404,8 +407,10 @@ async def update_entity(
             changes[field] = value
     raw_sort = changes.get("sort_key", entity.sort_key)
     raw_end = changes.get("end_sort_key", entity.end_sort_key)
-    sort_key = float(raw_sort) if isinstance(raw_sort, int | float) else None
-    end_sort_key = float(raw_end) if isinstance(raw_end, int | float) else None
+    sort_key = float(raw_sort) if isinstance(raw_sort, int | float | Decimal) else None
+    end_sort_key = (
+        float(raw_end) if isinstance(raw_end, int | float | Decimal) else None
+    )
     validate_chronology(entity.entity_type, sort_key)
     if sort_key is not None and end_sort_key is not None and end_sort_key < sort_key:
         raise AppError(

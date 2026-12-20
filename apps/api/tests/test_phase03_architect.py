@@ -243,7 +243,7 @@ def test_relationships_timeline_graph_insights_and_search(
             "display_date": "12.5 T",
         },
     )
-    client.post(
+    ev_res = client.post(
         f"/api/v1/universes/{uid}/entities",
         json={
             "entity_type": "historical_event",
@@ -252,6 +252,20 @@ def test_relationships_timeline_graph_insights_and_search(
             "sort_key": -400,
             "display_date": "-400 T",
         },
+    )
+    assert ev_res.status_code == 201
+    ev_id = ev_res.json()["id"]
+    # Editing and deleting a saved Chronicle entry with Decimal sort_key works
+    ev_upd = client.patch(
+        f"/api/v1/universes/{uid}/entities/{ev_id}",
+        json={"expected_version": 1, "summary": "The ocean receded for a season"},
+    )
+    assert ev_upd.status_code == 200, ev_upd.text
+    assert ev_upd.json()["version"] == 2
+    assert client.delete(f"/api/v1/universes/{uid}/entities/{ev_id}").status_code == 204
+    assert (
+        client.post(f"/api/v1/universes/{uid}/entities/{ev_id}/restore").status_code
+        == 200
     )
     # Rule without statement -> shows up in insights
     client.post(
