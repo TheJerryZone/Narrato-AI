@@ -1118,10 +1118,13 @@ async def approve_suggestions_batch(
         if stale_ids:
             stale_rows = list(
                 await session.scalars(
-                    select(AISuggestion).where(
+                    select(AISuggestion)
+                    .where(
                         AISuggestion.universe_id == universe_id,
                         AISuggestion.id.in_(stale_ids),
+                        AISuggestion.status == AISuggestionStatus.PENDING,
                     )
+                    .with_for_update()
                 )
             )
             for stale_row in stale_rows:
