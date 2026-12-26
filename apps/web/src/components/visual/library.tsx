@@ -12,7 +12,7 @@ import {
   type Schema,
   type Look,
   type Board,
-  type Direction,
+  type Asset,
 } from "./board";
 import {
   Field,
@@ -85,7 +85,25 @@ export function ArtLab({ d }: { d: Desk }) {
                 {x.direction.style} / {x.direction.palette}
               </p>
               <button
-                onClick={() => change({ direction: x.direction as Direction })}
+                onClick={() =>
+                  void d.action(async () => {
+                    const live = await architectFetch<Asset[]>(
+                      `universes/${d.world.id}/assets`,
+                    );
+                    const original = x.direction.references ?? [];
+                    const references = original.filter((id) =>
+                      live.some((a) => a.id === id),
+                    );
+                    if (
+                      references.length !== original.length &&
+                      !confirm(
+                        "This profile includes unavailable images. Apply it without them?",
+                      )
+                    )
+                      return;
+                    change({ direction: { ...x.direction, references } });
+                  })
+                }
               >
                 Apply profile
               </button>
