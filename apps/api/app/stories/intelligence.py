@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID
 
@@ -112,7 +113,11 @@ def scan(items: list[Section]) -> list[dict[str, Any]]:
 
 
 async def write(
-    d: Desk, sid: UUID, req: WritingRequest, provider: LLMProvider | None
+    d: Desk,
+    sid: UUID,
+    req: WritingRequest,
+    provider: LLMProvider | None,
+    check_limits: Callable[[], Awaitable[None]],
 ) -> Answer:
     d.require(P.CONTENT_EDIT, P.CONTENT_REVIEW)
     await d.story(sid)
@@ -140,6 +145,7 @@ async def write(
     text = ""
     session_id = None
     if provider:
+        await check_limits()
         context = await retrieve(d, v, items, focus, req)
         await d.db.commit()
         run = AIWritingSession(

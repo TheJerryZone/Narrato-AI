@@ -85,7 +85,7 @@ async def story_writing(
     d: Desk = Depends(scope),
     provider: LLMProvider | None = Depends(get_optional_ai_provider),
 ) -> s.Answer:
-    if provider:
-        d.require(PermissionKey.CONTENT_EDIT, PermissionKey.CONTENT_REVIEW)
+    async def check_limits() -> None:
         await enforce_ai_limits(request, d.actor, d.universe.organization_id)
-    return await write(d, story_id, payload, provider)
+
+    return await write(d, story_id, payload, provider, check_limits)
