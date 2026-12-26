@@ -125,6 +125,14 @@ def test_characters_from_world_forge_open_as_dossiers(
     cid = make_entity(client, base, "character", "Old Stub")
     dossier = client.get(f"{base}/characters/{cid}").json()
     assert dossier["profile"]["version"] == 1
+    url = f"{base}/characters/{cid}"
+    client.patch(
+        f"{url}/profile",
+        json={"expected_version": 1, "identity": {"occupation": "Thief"}},
+    )
+    assert [v["version"] for v in client.get(f"{url}/versions").json()] == [2, 1]
+    assert client.post(f"{url}/versions/1/revert").status_code == 200
+    assert client.get(url).json()["profile"]["identity"]["occupation"] is None
     world_id = make_entity(client, base, "world", "Vespera")
     assert client.get(f"{base}/characters/{world_id}").status_code == 404
 

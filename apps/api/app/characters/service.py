@@ -152,10 +152,14 @@ async def get_character(
 
 
 async def get_profile(
-    session: AsyncSession, character: UniverseEntity, *, lock: bool = False
+    session: AsyncSession,
+    character: UniverseEntity,
+    *,
+    lock: bool = False,
+    record_initial: bool = True,
 ) -> CharacterProfile:
     """Characters created in the World Forge gain their profile on first use."""
-    await session.execute(
+    created = await session.scalar(
         insert(CharacterProfile)
         .values(
             character_id=character.id,
@@ -163,6 +167,7 @@ async def get_profile(
             organization_id=character.organization_id,
         )
         .on_conflict_do_nothing(index_elements=["character_id"])
+        .returning(CharacterProfile.character_id)
     )
     query = select(CharacterProfile).where(
         CharacterProfile.character_id == character.id
@@ -171,6 +176,15 @@ async def get_profile(
         query = query.with_for_update().execution_options(populate_existing=True)
     profile = await session.scalar(query)
     assert profile is not None
+    if created is not None and record_initial:
+        write_sections(
+            session,
+            profile,
+            {},
+            actor_user_id=None,
+            operation=VersionOperation.CREATE,
+        )
+        await session.flush()
     return profile
 
 
@@ -237,7 +251,7 @@ async def attach_profile(
     actor_user_id: UUID | None,
     source: VersionSource = VersionSource.MANUAL,
 ) -> CharacterProfile:
-    profile = await get_profile(session, character, lock=True)
+    profile = await get_profile(session, character, lock=True, record_initial=False)
     write_sections(
         session,
         profile,
