@@ -233,3 +233,61 @@ def test_large_outline(client, book, scripted):
     proposal = client.get(new).json()["notes"][0]
     assert change(client, new, doc, "accept", source_id=proposal["id"]).is_success
     assert client.get(new).json()["items"][-1]["title"] == "Hook"
+
+
+def test_revoked_organization(client, book, tenant_factory):
+    import psycopg
+
+    from tests.conftest import DATABASE_SYNC_URL
+
+    tenant, url, d = book
+    other = tenant_factory(email="other@studio.local", slug="another")
+    with psycopg.connect(DATABASE_SYNC_URL) as conn:
+        conn.execute(
+            "DELETE FROM workspace_memberships WHERE user_id=%s", (tenant.user_id,)
+        )
+        conn.execute(
+            "DELETE FROM organization_memberships WHERE user_id=%s", (tenant.user_id,)
+        )
+        conn.execute(
+            "INSERT INTO organization_memberships (organization_id,user_id,role) VALUES (%s,%s,'owner')",
+            (other.organization_id, tenant.user_id),
+        )
+    assert client.get(url).status_code == 404
+    assert client.get(url + "/versions/" + d["head"]["id"]).status_code == 404
+    assert change(client, url, d, "approve").status_code == 404
+    assert write(client, url, d, "question").status_code == 404
+
+
+def test_order_and_chronology(client, book):
+    _, url, d = book
+    scene = d["items"][-1]
+    line = {"kind": "timeline", "title": "Before the flood", "id": str(uuid4())}
+
+    def save(action="save", **kwargs):
+        doc = client.get(url).json()
+        response = change(client, url, doc, action, **kwargs)
+        assert response.is_success, response.text
+        return client.get(url).json()
+
+    save(item=line)
+    save(item={**scene, "moment": 1, "timeline_id": line["id"]})
+    newer = {
+        **scene,
+        "id": str(uuid4()),
+        "title": "Other",
+        "moment": 2,
+        "timeline_id": line["id"],
+    }
+    now = save(item=newer)
+    ids = [i["id"] for i in now["items"]]
+    ids[2], ids[-1] = ids[-1], ids[2]
+    now = save("order", order=ids)
+    assert now["items"][2]["parent_id"] == scene["parent_id"]
+    assert write(client, url, now, "guardian").is_success
+    assert {n["area"] for n in client.get(url).json()["notes"]} == {
+        "Repetition",
+        "Chronology",
+    }
+    now = save(item={**newer, "intentional": "Deliberate echo"})
+    assert write(client, url, now, "guardian").json()["text"].startswith("0 findings")

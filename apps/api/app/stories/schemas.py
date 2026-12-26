@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import ConfigDict, Field, StringConstraints, model_validator
 
 from app.schemas.common import RequestModel
 
@@ -13,7 +13,17 @@ Line = Annotated[str, StringConstraints(max_length=6000)]
 Kind = Literal["brief", "beat", "plot", "chapter", "scene", "timeline", "ending"]
 
 
-class StorySettings(RequestModel):
+class TextInput(RequestModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+
+    @model_validator(mode="after")
+    def text_only(self) -> "TextInput":
+        if any(isinstance(v, str) and "\x00" in v for v in vars(self).values()):
+            raise ValueError("Text cannot contain null bytes")
+        return self
+
+
+class StorySettings(TextInput):
     format: Title = "Novel"
     language: Title = "English"
     structure: Title = "Custom"
@@ -33,7 +43,7 @@ class StorySettings(RequestModel):
     context_tokens: int = Field(default=8000, ge=2000, le=24000)
 
 
-class Section(RequestModel):
+class Section(TextInput):
     id: UUID = Field(default_factory=uuid4)
     kind: Kind
     title: Title
@@ -81,7 +91,7 @@ class Manuscript(RequestModel):
     items: list[Section] = Field(min_length=1, max_length=5000)
 
 
-class Target(RequestModel):
+class Target(TextInput):
     branch_id: UUID
     expected_version: int = Field(ge=1)
     item_id: UUID | None = None
@@ -130,11 +140,6 @@ class Branch(RequestModel):
     version: int
 
 
-class Stamp(RequestModel):
-    branch_id: UUID
-    version: int
-
-
 class Revision(RequestModel):
     id: UUID
     version: int
@@ -142,6 +147,12 @@ class Revision(RequestModel):
     note: str
     changed: list[str]
     created_at: datetime
+
+
+class Stamp(RequestModel):
+    branch_id: UUID
+    version: int
+    revision: Revision | None = None
 
 
 class Annotation(RequestModel):

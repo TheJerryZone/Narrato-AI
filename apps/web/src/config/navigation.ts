@@ -72,18 +72,13 @@ export const navigationItems: NavigationItem[] = [
   },
   {
     id: "story-studio",
-    label: "Story Studio",
+    label: "Narrative Studio",
     href: "/story-studio",
     icon: PenLine,
     group: "Create",
     environment: "studio",
-    status: "in_development",
+    status: "available",
     summary: "Plan and draft stories within a universe.",
-    plannedCapabilities: [
-      "Scene and chapter drafting",
-      "Narrative structure",
-      "Revision workflows",
-    ],
   },
   {
     id: "canon-intelligence",

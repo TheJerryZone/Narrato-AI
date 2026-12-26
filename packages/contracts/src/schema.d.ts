@@ -4489,6 +4489,7 @@ export interface components {
             branch_id: string;
             /** Version */
             version: number;
+            revision?: components["schemas"]["Revision"] | null;
         };
         /**
          * StateKind

@@ -171,23 +171,34 @@ class Desk:
         await self.db.flush()
         self.db.add_all(entities)
         b.version += 1
-        self.db.add(
-            StoryVersion(
-                branch_id=b.id,
-                version=b.version,
-                manifest=[previous[i.id] for i in items],
-                changed=[str(k) for k in changed],
-                note=note,
-                author_id=self.actor,
-            )
+        version = StoryVersion(
+            branch_id=b.id,
+            version=b.version,
+            manifest=[previous[i.id] for i in items],
+            changed=[str(k) for k in changed],
+            note=note,
+            author_id=self.actor,
         )
+        self.db.add(version)
         if b.official:
             root = items[0]
             assert root.settings
             story.title = root.title
             story.format = root.settings.format
             story.updated_at = datetime.now(UTC)
-        return s.Stamp(branch_id=b.id, version=b.version)
+        await self.db.flush()
+        author = await self.db.scalar(
+            select(User.display_name).where(User.id == self.actor)
+        )
+        revision = s.Revision(
+            id=version.id,
+            version=b.version,
+            author=author or "Former member",
+            created_at=version.created_at,
+            note=note,
+            changed=version.changed,
+        )
+        return s.Stamp(branch_id=b.id, version=b.version, revision=revision)
 
     async def create(self, items: list[s.Section]) -> s.Card:
         self.require(P.CONTENT_CREATE)

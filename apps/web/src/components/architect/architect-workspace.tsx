@@ -162,6 +162,7 @@ export function ArchitectWorkspace({
             <UsersRound size={14} aria-hidden="true" />
             Characters
           </Link>
+          <Link href={`/universes/${universeId}/stories`} className="rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap text-amber-300 hover:bg-white/5">Narrative Studio</Link>
         </nav>
 
         <button

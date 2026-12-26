@@ -14,6 +14,17 @@ from app.stories.schemas import Answer, Section, WritingRequest
 from app.stories.service import Desk, invalid, replace, validate
 
 
+def reading_order(items: list[Section]) -> list[Section]:
+    children: dict[UUID | None, list[Section]] = {}
+    for i in items:
+        children.setdefault(i.parent_id, []).append(i)
+
+    def walk(parent: UUID | None) -> list[Section]:
+        return [item for i in children.get(parent, []) for item in (i, *walk(i.id))]
+
+    return walk(None)
+
+
 def scan(items: list[Section]) -> list[dict[str, Any]]:
     issues = []
 
@@ -108,7 +119,7 @@ async def write(
     b, v = await d.head(sid, req.branch_id, req.expected_version)
     if b.abandoned:
         raise ConflictError(message="Reopen this branch first")
-    items = await d.read(sid, v)
+    items = reading_order(await d.read(sid, v))
     focus = (
         next((i for i in items if i.id == req.item_id), None)
         if req.item_id

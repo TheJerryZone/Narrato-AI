@@ -30983,6 +30983,16 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Revision"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
