@@ -1,6 +1,7 @@
 import {
   BarChart3,
   BookOpen,
+  Film,
   FlaskConical,
   Globe2,
   House,
@@ -135,6 +136,16 @@ export const navigationItems: NavigationItem[] = [
     environment: "production",
     status: "available",
     summary: "Direct storyboards, compose illustrated pages and publish vertical episodes.",
+  },
+  {
+    id: "motion-studio",
+    label: "Motion Studio",
+    href: "/motion-studio",
+    icon: Film,
+    group: "Studio",
+    environment: "production",
+    status: "available",
+    summary: "Animate panels, direct cameras and render finished sequences.",
   },
   {
     id: "ip-expansion",

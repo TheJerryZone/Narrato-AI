@@ -1,0 +1,328 @@
+.ms {
+  --tint: #7fe3e6;
+}
+.ms .vp-intro {
+  background:
+    linear-gradient(90deg, #081019 10%, #081019d9 48%, transparent 80%),
+    repeating-linear-gradient(101deg, transparent 0 22px, #7fe3e62e 22px 23px, transparent 23px 61px),
+    radial-gradient(circle at 82% 46%, #ffb27a 0 7%, #d9566a 17%, #35224d 42%, #0a0d18 74%);
+}
+.ms-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 32%);
+  gap: 18px;
+  align-items: start;
+}
+.vp .ms-room {
+  max-height: min(78vh, 860px);
+  overflow: auto;
+  margin: 0;
+}
+.ms-room h2 {
+  font-size: 30px;
+}
+.ms-room fieldset {
+  min-width: 0;
+}
+.ms-player {
+  background: #05070d;
+  border: var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.ms-player canvas {
+  width: 100%;
+  height: auto;
+  max-height: 58vh;
+  object-fit: contain;
+}
+.ms-transport,
+.ms-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.ms-bar {
+  flex-wrap: wrap;
+}
+.ms-bar select {
+  width: auto;
+  margin: 0;
+}
+.ms-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ms-gap {
+  flex: 1;
+}
+.vp .ms-transport input {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  min-height: 28px;
+  accent-color: var(--tint);
+  background: none;
+  border: 0;
+}
+.vp input[type="range"] {
+  padding: 0;
+  accent-color: var(--tint);
+}
+.ms-transport output {
+  font: 12px var(--font-mono), monospace;
+  color: #c3cbe0;
+  white-space: nowrap;
+}
+.ms-timeline {
+  margin-top: 18px;
+  border: var(--line);
+  border-radius: 12px;
+  background: #0a0d17;
+  overflow: hidden;
+}
+.ms-timeline > p {
+  padding: 0 14px 12px;
+}
+.ms-scroll {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  max-height: 46vh;
+  overflow-y: auto;
+  border-top: var(--line);
+}
+.ms-pan {
+  overflow-x: auto;
+}
+.ms-lanes {
+  position: relative;
+}
+.ms-ruler,
+.ms-head,
+.ms-lane {
+  height: 46px;
+  border-bottom: var(--line);
+  position: relative;
+}
+.ms-ruler {
+  cursor: ew-resize;
+  touch-action: none;
+  background: #0e1322;
+  overflow: hidden;
+}
+.ms-ruler small {
+  display: block;
+  padding: 12px;
+}
+.ms-ruler i {
+  position: absolute;
+  top: 3px;
+  padding-left: 4px;
+  border-left: 1px solid #aab4d23d;
+  font: 10px var(--font-mono), monospace;
+  color: #8d96b2;
+}
+.ms-ruler b {
+  position: absolute;
+  bottom: 3px;
+  height: 21px;
+  padding: 2px 6px;
+  border-left: 2px solid var(--tint);
+  background: #7fe3e617;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ms-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 8px;
+  border-left: 3px solid var(--hue);
+}
+.vp .ms-head input {
+  margin: 0;
+  padding: 2px;
+  min-height: 28px;
+  border: 0;
+  background: none;
+  font-size: 12px;
+}
+.ms-head span {
+  display: flex;
+}
+.vp .ms-head button {
+  padding: 3px;
+  min-height: 26px;
+  border: 0;
+  background: none;
+}
+.ms-lane[data-off] {
+  opacity: 0.35;
+}
+.ms [data-kind] {
+  --hue: #8fb4ff;
+}
+.ms [data-kind="video"] {
+  --hue: #c299ff;
+}
+.ms [data-kind="character"] {
+  --hue: #ffb18a;
+}
+.ms [data-kind="background"] {
+  --hue: #6fbfa4;
+}
+.ms [data-kind="effect"] {
+  --hue: #ffd36b;
+}
+.ms [data-kind="dialogue"] {
+  --hue: #f293b8;
+}
+.ms [data-kind="sound"],
+.ms [data-kind="music"] {
+  --hue: #7bdc8d;
+}
+.ms-clip {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--hue) 24%, #0d1120);
+  border: 1px solid color-mix(in srgb, var(--hue) 55%, transparent);
+  cursor: grab;
+  overflow: hidden;
+  user-select: none;
+}
+.vp .ms-clip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--hue) 44%, #0d1120);
+  border-color: #fff;
+  color: #fff;
+  touch-action: none;
+}
+.ms-clip[data-locked] {
+  cursor: default;
+  border-style: dashed;
+}
+.ms-clip em {
+  position: absolute;
+  inset: 5px 12px auto;
+  font-size: 12px;
+  font-style: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.ms-clip [data-edge] {
+  position: absolute;
+  inset-block: 0;
+  width: 9px;
+  cursor: ew-resize;
+  background: color-mix(in srgb, var(--hue) 50%, transparent);
+  z-index: 1;
+}
+.ms-clip [data-edge="start"] {
+  left: 0;
+}
+.ms-clip [data-edge="end"] {
+  right: 0;
+}
+.ms-clip u {
+  position: absolute;
+  bottom: 3px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: #fff;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.ms-playhead {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: #ff7a6b;
+  pointer-events: none;
+  z-index: 3;
+}
+.ms-inspect {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0 14px;
+  padding: 4px 14px 14px;
+  border-top: var(--line);
+}
+.ms-inspect > .wide {
+  grid-column: 1 / -1;
+}
+.ms-shot {
+  border: var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 8px 0;
+}
+.ms-shot[data-on] {
+  border-color: var(--tint);
+}
+.ms-lift {
+  position: relative;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+.ms-lift img {
+  width: 100%;
+  display: block;
+  pointer-events: none;
+}
+.ms-lift i {
+  position: absolute;
+  border: 2px dashed var(--tint);
+  border-radius: 50%;
+  background: #7fe3e626;
+  pointer-events: none;
+}
+.ms video,
+.ms-take img {
+  width: 100%;
+  max-height: 40vh;
+  object-fit: contain;
+  background: #000;
+}
+.ms progress {
+  width: 100%;
+  accent-color: var(--tint);
+}
+@media (max-width: 1000px) {
+  .ms-desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vp .ms-room {
+    max-height: none;
+  }
+}
+@media (max-width: 640px) {
+  .ms-scroll {
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+  .ms-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    overflow: hidden;
+  }
+  .vp .ms-head input {
+    min-height: 20px;
+  }
+  .vp .ms-head button {
+    padding: 0 2px;
+    min-height: 22px;
+  }
+  .ms-transport {
+    flex-wrap: wrap;
+  }
+}

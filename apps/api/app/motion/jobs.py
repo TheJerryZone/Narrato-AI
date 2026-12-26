@@ -69,10 +69,10 @@ async def brief(
             )
         )
         approved = await visual.references(d, set(shot.characters))
-        for key, name, appearance in rows.tuples():
+        for key, name, appearance in rows:
             look = "; ".join(
                 f"{k.replace('_', ' ')} {v}"
-                for k, v in dict(appearance or {}).items()
+                for k, v in (appearance if isinstance(appearance, dict) else {}).items()
                 if isinstance(v, str) and v.strip()
             )
             lines.append(f"Character {name}: {look or 'match the references'}")

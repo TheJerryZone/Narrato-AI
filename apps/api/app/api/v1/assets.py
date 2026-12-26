@@ -1,7 +1,6 @@
-import asyncio
-
 """Universe assets API routes."""
 
+import asyncio
 from urllib.parse import quote
 from uuid import UUID
 

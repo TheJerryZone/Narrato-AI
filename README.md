@@ -159,9 +159,9 @@ The API trusts `X-Narrato-Client-IP` and `X-Narrato-Client-User-Agent` when pres
 
 ## Current status
 
-- Sign-in, organizations, RBAC, invitations, the Universe Architect, Character Intelligence, the Narrative Studio and Visual Production Studio are available in the API and web app.
+- Sign-in, organizations, RBAC, invitations, the Universe Architect, Character Intelligence, the Narrative Studio, Visual Production Studio and Motion Studio are available in the API and web app.
 - Gemini is the only AI provider. AI output stays a proposal until someone approves it.
-- Image generation has not succeeded against the live provider, because the key used had no image quota. Reference uploads work without it.
+- Image and video generation have not succeeded against the live provider, because the key used had no quota for either. Reference uploads work without it.
 - Voice profiles and dialogue are text only.
 - The S3 backend has not been tested against a real bucket.
 - Standalone canon intelligence, simulation, studio management, IP expansion and analytics workflows are not available yet.
@@ -184,6 +184,18 @@ Open **Visual Production Studio** from Systems or a universe. Choose **New visua
 - **Frame Generator:** the API claims PostgreSQL jobs asynchronously when the image provider is configured. Use the same provider/model and shared asset storage across API replicas. Transient provider failures retry once; quota failures do not. A take stays private to the project until review. Approving adds it to the universe asset library, not the panel. Placement, saving and locking are separate actions. Uploaded artwork works without AI.
 - **Canvas:** use the layer inspector or drag and resize directly. The reader and exports use the same Canvas 2D renderer. Webtoons are continuous sheets exported in slices. Red guides indicate lettering overflow, which must be corrected before export. Layer locks prevent accidental direct edits; the server enforces artwork approval locks. Active cut assets cannot be deleted. Back up storage and PostgreSQL together; historical versions do not duplicate asset bytes.
 - **Outputs:** export on the client in PNG, JPEG or raster PDF. Full-project packages include JSON, originals, page renders and storyboard sheets. Downloaded archives are not database backups. Verify the result against the target publication's own specifications. External provider use sends selected excerpts and, for image operations, reference artwork. Review your studio’s content policy before enabling it.
+
+## Motion Studio
+
+Open **Motion Studio** from Systems or a universe. An animation can use a story, a visual production's panels, or neither. Each **Save** creates a new version; older ones can be loaded as a draft.
+
+- **Rendering needs `ffmpeg` on the API host.** Captions in Japanese, Chinese and Korean also need `fonts-noto-cjk`. The API image installs both. Set `MOTION_WORKERS=false` to run an API process without render and generation workers.
+- **Preview and export share their motion rules.** `apps/web/src/components/motion/stage.ts` mirrors `apps/api/app/motion/compose.py`. Change them together.
+- **Limits:** timelines run up to ten minutes. Video and audio uploads are up to 60 MiB. GIF exports are silent, up to 30 seconds and 480p.
+- **Artwork motion** moves whole drawings or soft-edged regions. There is no skeletal rigging or frame-by-frame drawing.
+- **Generated takes** use the Gemini Interactions API and wait for approval. Approving adds the file to universe assets without changing the timeline.
+- **Motion Guardian** samples up to eight frames per clip, so it can miss problems between them.
+- **Voice and lip-sync** are not connected. Captions store speaker, line and timing.
 
 ## Legacy prototype
 

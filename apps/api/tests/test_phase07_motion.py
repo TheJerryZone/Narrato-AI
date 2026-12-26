@@ -14,6 +14,7 @@ from app.ai.types import AIProviderError
 from app.ai.video import GeminiVideoProvider, GeneratedVideo, VideoRequest
 from app.motion.compose import frame
 from app.motion.jobs import generate_one, render_one
+from app.motion.schemas import Reel
 from tests.test_phase04_characters import make_character, make_universe, set_role
 from tests.test_phase06_visual import upload
 
