@@ -28,6 +28,17 @@ describe("Manuscript exchange", () => {
       "## One\n" + "x".repeat(500000) + "End of chapter\n### Night\nAt sea.",
       "Sea",
     );
+    for (const format of ["md", "fountain"] as const) {
+      const parsed = importText(
+        manuscript(items, format),
+        "Sea",
+        format === "fountain",
+      );
+      expect(parsed.find((p) => p.title === "Night")?.parent_id).toBe(
+        parsed[0].id,
+      );
+      expect(items[0].body).toHaveLength(500000);
+    }
     for (const chapter of [undefined, items[0]]) {
       const text = manuscript(items, "md", chapter);
       expect(text).toContain("End of chapter");

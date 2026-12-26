@@ -276,6 +276,7 @@ export function importText(
       const next = {
         ...item,
         id: crypto.randomUUID(),
+        style: item.kind === "chapter" ? "Continuation" : item.style,
         parent_id: item.kind === "chapter" ? item.id : item.parent_id,
         title: `${Array.from(item.title).slice(0, 220).join("")} · ${parts.length + 1}`,
         body: current.body.slice(end),
@@ -295,8 +296,23 @@ export function manuscript(
   const group = chapter
     ? [chapter, ...ordered(items, chapter.id)]
     : ordered(items);
-  return group
-    .filter((i) => ["chapter", "scene"].includes(i.kind))
+  const pages: Item[] = [];
+  for (const page of group) {
+    if (page.kind !== "chapter" && page.kind !== "scene") continue;
+    const last = pages.at(-1);
+    if (
+      last &&
+      page.kind === "chapter" &&
+      page.style === "Continuation" &&
+      page.parent_id === last.id &&
+      !page.dialogue
+    ) {
+      last.body += page.body;
+    } else {
+      pages.push({ ...page });
+    }
+  }
+  return pages
     .map((i) => {
       const scene = i.kind === "scene";
       const heading =
