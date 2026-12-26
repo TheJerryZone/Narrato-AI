@@ -1,6 +1,7 @@
 """Public reading. Anyone may open released work; an account adds a library."""
 
 import asyncio
+import hashlib
 import re
 from collections.abc import Iterable
 from typing import Any
@@ -41,7 +42,18 @@ from app.schemas.common import API_ERROR_RESPONSES
 
 router = APIRouter(prefix="/reading", tags=["reading"], responses=API_ERROR_RESPONSES)
 SPAN = 4 * 1024 * 1024
-MEDIA = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300"}
+# Browsers may keep files but must ask again, so withdrawn access takes effect.
+MEDIA = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-cache"}
+
+
+async def image(request: Request, key: str, kind: str) -> Response:
+    """Stored keys are never reused, so the key identifies the bytes."""
+    tag = f'"{hashlib.sha256(key.encode()).hexdigest()[:32]}"'
+    head = {**MEDIA, "ETag": tag}
+    if request.headers.get("If-None-Match") == tag:
+        return Response(status_code=304, headers=head)
+    data = await asyncio.to_thread(request.app.state.storage.get, key)
+    return Response(data, media_type=kind, headers=head)
 
 
 async def reader(
@@ -281,11 +293,14 @@ async def library(r: Reader = Depends(member)) -> s.Library:
     # Work that was withdrawn or closed to this reader drops off the shelf.
     held = {p.id: p for _, _, p in [*seen, *saved]}
     shown: dict[UUID, s.Work] = {}
+    readable: set[UUID | None] = {None}
     for key, p in held.items():
         try:
-            await svc.opened(r, p.slug)
+            a = await svc.opened(r, p.slug)
+            a.check()
         except AppError:
             continue
+        readable |= {c.id for c in await svc.chapter_cards(r, a)}
         shown[key] = (await svc.works(db, [p]))[0]
     return s.Library(
         reader=s.ReaderInput.model_validate(profile, from_attributes=True),
@@ -300,7 +315,7 @@ async def library(r: Reader = Depends(member)) -> s.Library:
                 at=x.updated_at,
             )
             for x, title, p in seen
-            if p.id in shown
+            if p.id in shown and x.chapter_id in readable
         ],
         bookmarks=[
             s.LibraryItem(
@@ -313,7 +328,7 @@ async def library(r: Reader = Depends(member)) -> s.Library:
                 at=x.updated_at,
             )
             for x, title, p in saved
-            if p.id in shown
+            if p.id in shown and x.chapter_id in readable
         ],
         following=list(
             (
@@ -428,8 +443,7 @@ async def cover(slug: str, request: Request, r: Reader = Depends(reader)) -> Res
     a.check()
     if not a.p.cover_key:
         raise NotFoundError()
-    data = await asyncio.to_thread(request.app.state.storage.get, a.p.cover_key)
-    return Response(data, media_type="image/jpeg", headers=MEDIA)
+    return await image(request, a.p.cover_key, "image/jpeg")
 
 
 @router.get("/works/{slug}/chapters/{key}")
@@ -485,8 +499,7 @@ async def content(
     pages = v.content.get("pages") or []
     if name.isdecimal() and len(name) < 5 and int(name) < len(pages):
         page = pages[int(name)]
-        data = await asyncio.to_thread(storage.get, page["key"])
-        return Response(data, media_type=page["type"], headers=MEDIA)
+        return await image(request, page["key"], page["type"])
     if name == "video" and v.kind == "video":
         source, kind = v.content, "video/mp4"
     elif name == "audio" and "audio" in v.content:

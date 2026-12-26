@@ -259,6 +259,14 @@ def test_progress_library_and_real_analytics(client, book, desk):
         ok(client.put(READING + "/creators/moon-press/follow", headers=fan), 204)
     shelf = ok(client.get(READING + "/library", headers=fan))
     assert [len(shelf[k]) for k in ("history", "bookmarks", "following")] == [1, 2, 1]
+    one = f"{book['path']}/chapters/{book['chapters'][0]}/release"
+    ok(client.post(one, json=dict(action="unpublish")), 204)
+    gone = ok(client.get(READING + "/library", headers=fan))
+    assert (gone["history"], len(gone["bookmarks"])) == ([], 1)
+    ok(go(client, book["path"], book["chapters"][0]), 204)
+    ok(release(client, book["path"], action="unpublish"), 204)
+    assert stats()["views"] == 2
+    ok(release(client, book["path"]), 204)
     a = ok(client.get(desk["studio"] + "/analytics"))
     assert a["followers"] == a["days"][-1]["followers"] == stats()["likes"] == 1
     assert a["days"][-1]["views"] == 2 and len(a["days"]) == 30
@@ -321,6 +329,8 @@ def test_pages_cover_and_downloads(client, desk):
     assert page["pages"] == [dict(width=60, height=90), dict(width=50, height=50)]
     assert client.get(url + "/cover", headers=NOBODY).content[:2] == b"\xff\xd8"
     image = client.get(f"{url}/chapters/{key}/media/0", headers=NOBODY)
+    again = NOBODY | {"If-None-Match": image.headers["etag"]}
+    assert client.get(f"{url}/chapters/{key}/media/0", headers=again).status_code == 304
     assert Image.open(io.BytesIO(image.content)).size == (60, 90)
     assert (
         client.get(f"{url}/chapters/{key}/media/9", headers=NOBODY).status_code == 404
@@ -331,8 +341,20 @@ def test_pages_cover_and_downloads(client, desk):
     assert b"YesAndRightToLeft" in pack.read("ComicInfo.xml")
     assert len(zipfile.ZipFile(io.BytesIO(get("zip").content)).namelist()) == 2
     pdf = get("pdf").content
-    assert pdf[:4] == b"%PDF" and pdf.count(b"/Type /Page\n") == 2
+    assert pdf[:4] == b"%PDF" and pdf.count(b"/Type /Page ") == 2
     assert get("epub").status_code == 422
+    stop = f"{path}/chapters/{key}/release"
+    ok(client.post(stop, json=dict(action="unpublish")), 204)
+    hidden = client.get(f"{url}/chapters/{key}/media/0", headers=again)
+    assert hidden.status_code == 404
+    draft = ok(client.post(path + "/chapters", json=dict(title="Two")), 201)
+    made = ok(client.post(f"{path}/chapters/{draft}/pages", json=dict(count=1)), 201)
+    page = f"{path}/chapters/{draft}/versions/{made}/pages/0"
+    ok(client.put(page, content=art()), 204)
+    file = f"publishing/{draft}/{made}/0000.png"
+    assert client.app.state.storage.exists(file)
+    ok(client.delete(f"{path}/chapters/{draft}"), 204)
+    assert not client.app.state.storage.exists(file)
 
 
 def test_epub(client, book, tmp_path):
@@ -400,3 +422,37 @@ def test_roles_tenants_and_series(client, book, desk, tenant_factory):
     set_role(desk["tenant"], "viewer")
     denied = client.post(desk["home"], json=dict(title="Draft", author="W"))
     assert denied.status_code == 403
+
+
+def test_members_outside_the_workspace_are_ordinary_readers(client, book, desk):
+    mate = reader("mate@example.com")
+    with psycopg.connect(DATABASE_SYNC_URL) as db:
+        db.execute(
+            "INSERT INTO organization_memberships (organization_id, user_id, role) "
+            "SELECT %s, id, 'reviewer' FROM users WHERE email = 'mate@example.com'",
+            (desk["tenant"].organization_id,),
+        )
+    url = f"{book['url']}/chapters/{book['chapters'][0]}/progress"
+    ok(client.put(url, json=dict(position=1), headers=mate), 204)
+    assert ok(client.get(desk["studio"] + "/analytics"))["works"][0]["views"] == 0
+    ok(release(client, book["path"], visibility="private"), 204)
+    assert client.get(book["url"], headers=mate).status_code == 404
+    assert ok(client.get(desk["studio"], headers=mate))["publications"] == []
+    assert ok(client.get(desk["studio"] + "/analytics", headers=mate))["works"] == []
+
+
+def test_reader_signup_needs_no_studio(session_client):
+    ask = dict(
+        full_name="Fan",
+        email="fan@example.com",
+        password="correct-horse-battery",
+        accept_terms=True,
+    )
+    assert session_client.post("/api/v1/auth/register", json=ask).status_code == 422
+    made = ok(
+        session_client.post("/api/v1/auth/register", json=ask | {"reader": True}), 201
+    )
+    assert made["active_organization_id"] is None
+    head = {"Authorization": f"Bearer {made['session_token']}"}
+    shelf = ok(session_client.get(READING + "/library", headers=head))
+    assert shelf["reader"]["name"] == "Fan"

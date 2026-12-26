@@ -149,7 +149,7 @@ export async function registerAction(
       ...(invitationToken
         ? { invitation_token: invitationToken }
         : reader
-          ? {}
+          ? { reader: true }
           : {
             organization: {
               name: organizationName,

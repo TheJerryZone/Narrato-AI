@@ -3,6 +3,7 @@ import io
 import subprocess
 import tempfile
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -10,7 +11,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from PIL import Image, ImageOps
-from sqlalchemy import Date, case, cast, func, select
+from sqlalchemy import ColumnElement, Date, and_, case, cast, exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,6 +37,8 @@ from app.models.publishing import (
     ReaderProfile,
     ReadingEvent,
 )
+from app.models.universe import Universe
+from app.models.workspace import WorkspaceMembership
 from app.motion.compose import asset_ids, duration
 from app.motion.render import RenderError, export_audio
 from app.motion.service import media
@@ -231,15 +234,28 @@ async def edit_chapter(
 
 
 @desk_router.delete("/{pid}/chapters/{key}", status_code=204)
-async def delete_chapter(pid: UUID, key: UUID, d: Desk = Depends(access)) -> None:
+async def delete_chapter(
+    pid: UUID, key: UUID, request: Request, d: Desk = Depends(access)
+) -> None:
     d.require(P.CONTENT_EDIT)
     row = await svc.chapter(d, await svc.publication(d, pid), key)
     if row.live_id:
         raise ConflictError(
             "chapter_released", "Unpublish this chapter instead. It has been released."
         )
+    keys = svc.stored(
+        list(
+            await d.db.scalars(
+                select(PublicationVersion.content).where(
+                    PublicationVersion.chapter_id == row.id
+                )
+            )
+        )
+    )
     await d.db.delete(row)
     await d.db.commit()
+    storage = request.app.state.storage
+    await asyncio.to_thread(lambda: [storage.delete(k) for k in keys])
 
 
 @desk_router.post("/{pid}/chapters/{key}/release", status_code=204)
@@ -450,14 +466,42 @@ async def uninvite(pid: UUID, key: UUID, d: Desk = Depends(access)) -> None:
     await d.db.commit()
 
 
+@dataclass(frozen=True, slots=True)
+class Studio:
+    """An organization's publishing, limited to workspaces the member can open."""
+
+    access: OrganizationAccess
+    user_id: UUID
+
+    @property
+    def id(self) -> UUID:
+        return self.access.organization.id
+
+    def mine(self) -> ColumnElement[bool]:
+        inside = Publication.organization_id == self.id
+        if P.WORKSPACES_MANAGE.value in self.access.permissions:
+            return inside
+        return and_(
+            inside,
+            Publication.universe_id.in_(
+                select(Universe.id)
+                .join(
+                    WorkspaceMembership,
+                    WorkspaceMembership.workspace_id == Universe.workspace_id,
+                )
+                .where(WorkspaceMembership.user_id == self.user_id)
+            ),
+        )
+
+
 async def studio(
     organization_id: UUID,
     principal: Principal = Depends(get_principal),
     db: AsyncSession = Depends(get_db_session),
-) -> OrganizationAccess:
+) -> Studio:
     found = await load_organization_access(db, principal, organization_id)
     require(found, P.UNIVERSES_READ)
-    return found
+    return Studio(found, principal.user_id)
 
 
 async def follower_count(db: AsyncSession, oid: UUID) -> int:
@@ -473,13 +517,11 @@ async def follower_count(db: AsyncSession, oid: UUID) -> int:
 
 @studio_router.get("")
 async def overview(
-    a: OrganizationAccess = Depends(studio), db: AsyncSession = Depends(get_db_session)
+    a: Studio = Depends(studio), db: AsyncSession = Depends(get_db_session)
 ) -> s.Overview:
-    oid = a.organization.id
+    oid = a.id
     rows = await db.scalars(
-        select(Publication)
-        .where(Publication.organization_id == oid)
-        .order_by(Publication.updated_at.desc())
+        select(Publication).where(a.mine()).order_by(Publication.updated_at.desc())
     )
     profile = await db.get(CreatorProfile, oid)
     return s.Overview(
@@ -492,7 +534,7 @@ async def overview(
             select(func.count())
             .select_from(ContentReport)
             .join(Publication, Publication.id == ContentReport.publication_id)
-            .where(Publication.organization_id == oid, ContentReport.status == "open")
+            .where(a.mine(), ContentReport.status == "open")
         )
         or 0,
     )
@@ -501,18 +543,16 @@ async def overview(
 @studio_router.put("/profile", status_code=204)
 async def save_profile(
     payload: s.CreatorInput,
-    a: OrganizationAccess = Depends(studio),
+    a: Studio = Depends(studio),
     db: AsyncSession = Depends(get_db_session),
 ) -> None:
-    require(a, P.CONTENT_APPROVE)
-    row = await db.get(CreatorProfile, a.organization.id)
+    require(a.access, P.CONTENT_APPROVE)
+    row = await db.get(CreatorProfile, a.id)
     if row:
         for key, value in payload.model_dump().items():
             setattr(row, key, value)
     else:
-        db.add(
-            CreatorProfile(organization_id=a.organization.id, **payload.model_dump())
-        )
+        db.add(CreatorProfile(organization_id=a.id, **payload.model_dump()))
     try:
         await db.commit()
     except IntegrityError as exc:
@@ -534,16 +574,16 @@ def comment_read(c: Comment, name: str | None, mine: bool = False) -> s.CommentR
 
 @studio_router.get("/reports")
 async def reports(
-    a: OrganizationAccess = Depends(studio), db: AsyncSession = Depends(get_db_session)
+    a: Studio = Depends(studio), db: AsyncSession = Depends(get_db_session)
 ) -> list[s.ReaderReport]:
-    require(a, P.CONTENT_REVIEW)
+    require(a.access, P.CONTENT_REVIEW)
     rows = await db.execute(
         select(ContentReport, Publication.title, Comment, ReaderProfile.name)
         .join(Publication, Publication.id == ContentReport.publication_id)
         .outerjoin(Comment, Comment.id == ContentReport.comment_id)
         .outerjoin(ReaderProfile, ReaderProfile.user_id == Comment.user_id)
         .where(
-            Publication.organization_id == a.organization.id,
+            a.mine(),
             ContentReport.status == "open",
         )
         .order_by(ContentReport.created_at)
@@ -564,14 +604,14 @@ async def reports(
 
 @studio_router.get("/comments")
 async def comments(
-    a: OrganizationAccess = Depends(studio), db: AsyncSession = Depends(get_db_session)
+    a: Studio = Depends(studio), db: AsyncSession = Depends(get_db_session)
 ) -> list[s.CommentRead]:
-    require(a, P.CONTENT_REVIEW)
+    require(a.access, P.CONTENT_REVIEW)
     rows = await db.execute(
         select(Comment, ReaderProfile.name)
         .join(Publication, Publication.id == Comment.publication_id)
         .outerjoin(ReaderProfile, ReaderProfile.user_id == Comment.user_id)
-        .where(Publication.organization_id == a.organization.id)
+        .where(a.mine())
         .order_by(Comment.created_at.desc())
         .limit(200)
     )
@@ -582,14 +622,14 @@ async def comments(
 async def moderate_comment(
     key: UUID,
     action: Literal["hide", "restore"],
-    a: OrganizationAccess = Depends(studio),
+    a: Studio = Depends(studio),
     db: AsyncSession = Depends(get_db_session),
 ) -> None:
-    require(a, P.CONTENT_REVIEW)
+    require(a.access, P.CONTENT_REVIEW)
     row = await db.scalar(
         select(Comment)
         .join(Publication, Publication.id == Comment.publication_id)
-        .where(Comment.id == key, Publication.organization_id == a.organization.id)
+        .where(Comment.id == key, a.mine())
     )
     if not row:
         raise NotFoundError()
@@ -600,16 +640,14 @@ async def moderate_comment(
 @studio_router.post("/reports/{key}/resolve", status_code=204)
 async def resolve_report(
     key: UUID,
-    a: OrganizationAccess = Depends(studio),
+    a: Studio = Depends(studio),
     db: AsyncSession = Depends(get_db_session),
 ) -> None:
-    require(a, P.CONTENT_REVIEW)
+    require(a.access, P.CONTENT_REVIEW)
     row = await db.scalar(
         select(ContentReport)
         .join(Publication, Publication.id == ContentReport.publication_id)
-        .where(
-            ContentReport.id == key, Publication.organization_id == a.organization.id
-        )
+        .where(ContentReport.id == key, a.mine())
     )
     if not row:
         raise NotFoundError()
@@ -620,11 +658,11 @@ async def resolve_report(
 @studio_router.get("/analytics")
 async def analytics(
     days: int = Query(default=30, ge=1, le=365),
-    a: OrganizationAccess = Depends(studio),
+    a: Studio = Depends(studio),
     db: AsyncSession = Depends(get_db_session),
 ) -> s.Analytics:
     """Counts of recorded reading only. Nothing here is estimated."""
-    oid = a.organization.id
+    oid = a.id
     today = datetime.now(UTC).date()
     since = today - timedelta(days=days - 1)
     views = func.count(case((ReadingEvent.kind == "view", 1)))
@@ -632,7 +670,7 @@ async def analytics(
     completed = func.count(
         case((ReadingEvent.kind == "complete", ReadingEvent.reader)).distinct()
     )
-    mine = (Publication.organization_id == oid, ReadingEvent.day >= since)
+    mine = (a.mine(), ReadingEvent.day >= since)
     base = select(ReadingEvent).join(
         Publication, Publication.id == ReadingEvent.publication_id
     )
@@ -688,7 +726,7 @@ async def analytics(
         rows = await db.execute(
             select(table.publication_id, func.count())
             .join(Publication, Publication.id == table.publication_id)
-            .where(Publication.organization_id == oid, table.created_at >= start)
+            .where(a.mine(), table.created_at >= start)
             .group_by(table.publication_id)
         )
         return {k: n for k, n in rows.all()}
@@ -697,7 +735,16 @@ async def analytics(
     works = list(
         await db.scalars(
             select(Publication)
-            .where(Publication.organization_id == oid, Publication.status != "draft")
+            .where(
+                a.mine(),
+                or_(
+                    Publication.status != "draft",
+                    exists().where(
+                        PublicationChapter.publication_id == Publication.id,
+                        PublicationChapter.live_id.is_not(None),
+                    ),
+                ),
+            )
             .order_by(Publication.title)
         )
     )

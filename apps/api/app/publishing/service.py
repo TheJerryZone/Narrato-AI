@@ -335,6 +335,16 @@ async def from_story(d: Desk, p: Publication, r: s.StorySource) -> list[UUID]:
     return made
 
 
+def stored(contents: list[dict[str, Any]]) -> set[str]:
+    """Every file these versions keep. Versions of one chapter may share files."""
+    found = set()
+    for body in contents:
+        for part in [body, body.get("audio"), *(body.get("pages") or [])]:
+            if part and "key" in part:
+                found.add(part["key"])
+    return found
+
+
 def folder(v: PublicationVersion) -> str:
     return f"publishing/{v.chapter_id}/{v.id}"
 

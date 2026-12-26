@@ -52482,6 +52482,11 @@
               }
             ],
             "title": "Invitation Token"
+          },
+          "reader": {
+            "type": "boolean",
+            "title": "Reader",
+            "default": false
           }
         },
         "additionalProperties": false,

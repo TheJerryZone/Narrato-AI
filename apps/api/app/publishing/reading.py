@@ -12,9 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.principal import Principal
 from app.authz.catalog import PermissionKey as P
-from app.authz.service import load_organization_access
+from app.authz.service import resolve_universe_access
 from app.core.errors import AppError, AuthenticationRequiredError, NotFoundError
-from app.models.organization import Organization
+from app.models.organization import Organization, OrganizationMembership
 from app.models.publishing import (
     ContentEntitlement,
     CreatorProfile,
@@ -122,21 +122,34 @@ class Access:
             raise AppError("mature_content", "Turn on mature work to read this", 403)
 
 
-async def is_team(db: AsyncSession, who: Principal | None, oid: UUID) -> bool:
+async def is_team(db: AsyncSession, who: Principal | None, p: Publication) -> bool:
+    """Previews follow the same workspace access as the studios."""
     if not who:
         return False
     try:
-        found = await load_organization_access(db, who, oid)
+        await resolve_universe_access(db, who, p.universe_id, P.UNIVERSES_READ)
     except AppError:
         return False
-    return P.UNIVERSES_READ.value in found.permissions
+    return True
+
+
+async def is_insider(db: AsyncSession, who: Principal | None, oid: UUID) -> bool:
+    return bool(
+        who
+        and await db.scalar(
+            select(OrganizationMembership.id).where(
+                OrganizationMembership.organization_id == oid,
+                OrganizationMembership.user_id == who.user_id,
+            )
+        )
+    )
 
 
 async def opened(r: Reader, slug: str) -> Access:
     p = await r.db.scalar(select(Publication).where(Publication.slug == slug))
     if not p or p.blocked_at:
         raise NotFoundError()
-    team = await is_team(r.db, r.who, p.organization_id)
+    team = await is_team(r.db, r.who, p)
     grant = None
     if r.who and r.who.email_verified:
         grant = await r.db.scalar(
@@ -329,7 +342,8 @@ async def record(
             )
         )
     key = await r.key()
-    if count and key and not a.team and is_live(a.p) and is_live(c):
+    inside = a.team or await is_insider(r.db, r.who, a.p.organization_id)
+    if count and key and not inside and is_live(a.p) and is_live(c):
         for kind in ("view", "complete") if finished else ("view",):
             await r.db.execute(
                 insert(ReadingEvent)

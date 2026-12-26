@@ -59,22 +59,53 @@ def images(work: Work, storage: AssetStorage, comic: bool) -> bytes:
 
 
 def pdf(work: Work, storage: AssetStorage) -> bytes:
-    def sheets() -> Any:
-        for page in pages(work):
-            with Image.open(io.BytesIO(storage.get(page["key"]))) as art:
-                yield art.convert("RGB")
-
-    rest = sheets()
+    """One JPEG per page, written as it is read so only one is ever decoded."""
     out = io.BytesIO()
-    next(rest).save(
-        out,
-        "PDF",
-        save_all=True,
-        append_images=rest,
-        resolution=144,
-        quality=95,
-        title=work.title,
-        author=work.author,
+    at: list[int] = []
+
+    def add(body: str, stream: bytes | None = None) -> None:
+        at.append(out.tell())
+        out.write(f"{len(at)} 0 obj\n{body}\n".encode())
+        if stream is not None:
+            out.write(b"stream\n" + stream + b"\nendstream\n")
+        out.write(b"endobj\n")
+
+    def text(value: str) -> str:
+        return f"<{(chr(0xFEFF) + value).encode('utf-16-be').hex()}>"
+
+    found = pages(work)
+    out.write(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
+    kids = " ".join(f"{4 + i * 3} 0 R" for i in range(len(found)))
+    add("<< /Type /Catalog /Pages 2 0 R >>")
+    add(f"<< /Type /Pages /Count {len(found)} /Kids [{kids}] >>")
+    add(f"<< /Title {text(work.title)} /Author {text(work.author)} >>")
+    for page in found:
+        data = storage.get(page["key"])
+        with Image.open(io.BytesIO(data)) as art:
+            wide, high = art.size
+            if art.format != "JPEG" or art.mode != "RGB":
+                flat = io.BytesIO()
+                art.convert("RGB").save(flat, "JPEG", quality=95)
+                data = flat.getvalue()
+        w, h, n = wide / 2, high / 2, len(at) + 1
+        draw = f"q {w} 0 0 {h} 0 0 cm /P Do Q".encode()
+        add(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w} {h}] /Contents {n + 1} "
+            f"0 R /Resources << /XObject << /P {n + 2} 0 R >> >> >>"
+        )
+        add(f"<< /Length {len(draw)} >>", draw)
+        add(
+            f"<< /Type /XObject /Subtype /Image /Width {wide} /Height {high} "
+            "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode "
+            f"/Length {len(data)} >>",
+            data,
+        )
+    end = out.tell()
+    out.write(f"xref\n0 {len(at) + 1}\n0000000000 65535 f \n".encode())
+    out.write("".join(f"{x:010d} 00000 n \n" for x in at).encode())
+    out.write(
+        f"trailer\n<< /Size {len(at) + 1} /Root 1 0 R /Info 3 0 R >>\n"
+        f"startxref\n{end}\n%%EOF\n".encode()
     )
     return out.getvalue()
 

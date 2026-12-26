@@ -20,7 +20,7 @@ async function proxy(
     .join("/")}${request.nextUrl.search}`;
 
   const headers = await getApiRequestHeaders();
-  for (const name of ["content-type", "range"]) {
+  for (const name of ["content-type", "range", "if-none-match"]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
@@ -54,7 +54,7 @@ async function proxy(
   const out = new Headers({ vary: "Cookie" });
   for (const name of [
     "content-type", "content-length", "content-range", "accept-ranges",
-    "cache-control", "x-content-type-options",
+    "cache-control", "etag", "x-content-type-options",
   ]) {
     const value = upstream.headers.get(name);
     if (value) out.set(name, value);

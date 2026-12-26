@@ -35,7 +35,6 @@ export function ChapterReader({
   const video = useRef<HTMLVideoElement>(null);
   const place = useRef(start);
   const sent = useRef<number | null>(null);
-  const restored = useRef(false);
   const [mode, setMode] = useState<Mode>(data.vertical ? "scroll" : "single");
   const [page, turn] = useState(() =>
     Math.min(Math.max(0, Math.round(start * pages.length) - 1), Math.max(0, pages.length - 1)),
@@ -87,20 +86,23 @@ export function ChapterReader({
       const box = flow.current?.getBoundingClientRect();
       if (box?.height) move((window.innerHeight - box.top) / box.height);
     };
-    const box = flow.current?.getBoundingClientRect();
-    if (box && (!restored.current || format === "pages") && place.current > 0)
-      window.scrollTo({
-        top: window.scrollY + box.top + box.height * place.current - window.innerHeight,
-      });
-    restored.current = true;
-    measure();
-    window.addEventListener("scroll", measure, { passive: true });
-    window.addEventListener("resize", measure);
-    return () => {
-      window.removeEventListener("scroll", measure);
-      window.removeEventListener("resize", measure);
+    const jump = () => {
+      const box = flow.current?.getBoundingClientRect();
+      if (!box || place.current <= 0) return;
+      const top = box.top + box.height * place.current - window.innerHeight;
+      (document.fullscreenElement ?? window).scrollBy({ top });
     };
-  }, [scrolling, format, move]);
+    jump();
+    measure();
+    // Full screen scrolls the reader itself, and scroll events do not bubble.
+    const options = { passive: true, capture: true };
+    window.addEventListener("scroll", measure, options);
+    document.addEventListener("fullscreenchange", jump);
+    return () => {
+      window.removeEventListener("scroll", measure, options);
+      document.removeEventListener("fullscreenchange", jump);
+    };
+  }, [scrolling, move]);
 
   useEffect(() => {
     if (paged) move(Math.min(page + step, pages.length) / pages.length);

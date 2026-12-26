@@ -36,7 +36,7 @@ const calls = () =>
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));
-  window.scrollTo = vi.fn() as never;
+  window.scrollBy = vi.fn() as never;
 });
 afterEach(() => {
   cleanup();

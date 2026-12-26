@@ -7602,6 +7602,11 @@ export interface components {
             organization?: components["schemas"]["OrganizationRegistration"] | null;
             /** Invitation Token */
             invitation_token?: string | null;
+            /**
+             * Reader
+             * @default false
+             */
+            reader: boolean;
         };
         /** RelationshipCreate */
         RelationshipCreate: {
