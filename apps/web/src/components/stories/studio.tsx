@@ -210,8 +210,34 @@ export function Studio({
       e.preventDefault();
       e.returnValue = true;
     }
+    function guard(e: MouseEvent) {
+      if (!(e.target instanceof Element) || e.button !== 0) return;
+      const link = e.target.closest("a[href]");
+      if (
+        link &&
+        (e.metaKey ||
+          e.ctrlKey ||
+          e.shiftKey ||
+          link.hasAttribute("download") ||
+          link.getAttribute("target") === "_blank")
+      )
+        return;
+      if (
+        !link &&
+        !e.target.closest('[aria-label="Switch studio"] [role="option"]')
+      )
+        return;
+      if (!window.confirm("Leave and discard unsaved manuscript changes?")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+    document.addEventListener("click", guard, true);
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    return () => {
+      document.removeEventListener("click", guard, true);
+      window.removeEventListener("beforeunload", warn);
+    };
   }, [draft]);
   async function transact(fn: () => Promise<void>) {
     if (busy || saving || draft) return;
@@ -302,12 +328,7 @@ export function Studio({
       {!focus && (
         <>
           <header className="ns-bar">
-            <Link
-              href={`/${base.split("/").slice(0, 3).join("/")}`}
-              onClick={(e) => {
-                if (draft) e.preventDefault();
-              }}
-            >
+            <Link href={`/${base.split("/").slice(0, 3).join("/")}`}>
               ← {world.name} / Studio
             </Link>
             <small>

@@ -73,6 +73,23 @@ function setup(edit = true) {
   return book;
 }
 describe("Writing desk", () => {
+  it("guards shell links between edits and autosave", () => {
+    setup();
+    const confirm = vi.fn(() => false),
+      leave = vi.fn();
+    vi.stubGlobal("confirm", confirm);
+    render(
+      <a href="/deck" onClick={leave}>
+        Leave desk
+      </a>,
+    );
+    const body = screen.getByLabelText("Manuscript");
+    fireEvent.change(body, { target: { value: "unsaved" } });
+    fireEvent.click(screen.getByText("Leave desk"));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(leave).not.toHaveBeenCalled();
+    expect(body).toHaveValue("unsaved");
+  });
   it("does not carry a replacement into a different review target", () => {
     const book = setup();
     fireEvent.click(screen.getByText("Review"));
@@ -85,17 +102,15 @@ describe("Writing desk", () => {
   });
   it("supports undo, redo and a version-bound save", async () => {
     const book = setup();
-    const mock = vi
-      .fn()
-      .mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            branch_id: "b",
-            version: 2,
-            revision: { ...book.head, version: 2 },
-          }),
-        ),
-      );
+    const mock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          branch_id: "b",
+          version: 2,
+          revision: { ...book.head, version: 2 },
+        }),
+      ),
+    );
     vi.stubGlobal("fetch", mock);
     const body = screen.getByLabelText("Manuscript");
     fireEvent.change(body, { target: { value: "The end." } });
