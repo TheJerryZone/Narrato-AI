@@ -29,7 +29,6 @@ class AudioProject(Attributed, Base):
     animation_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("animation_projects.id", ondelete="SET NULL")
     )
-    # Tracks this project added to the animation, so sending again replaces them.
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

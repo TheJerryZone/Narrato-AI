@@ -44,6 +44,22 @@ from app.models.identity import (
 )
 from app.models.invitation import Invitation
 from app.models.organization import Organization, OrganizationMembership
+from app.models.publishing import (
+    Bookmark,
+    Comment,
+    ContentEntitlement,
+    ContentReport,
+    CreatorProfile,
+    Follow,
+    Publication,
+    PublicationChapter,
+    PublicationSeries,
+    PublicationVersion,
+    Reaction,
+    ReaderProfile,
+    ReadingEvent,
+    ReadingProgress,
+)
 from app.models.rbac import Permission, Role, RolePermission
 from app.models.sound import (
     AudioAssetLink,
@@ -79,6 +95,20 @@ from app.models.visual import (
 from app.models.workspace import Workspace, WorkspaceMembership
 
 __all__ = [
+    "Bookmark",
+    "Comment",
+    "ContentEntitlement",
+    "ContentReport",
+    "CreatorProfile",
+    "Follow",
+    "Publication",
+    "PublicationChapter",
+    "PublicationSeries",
+    "PublicationVersion",
+    "Reaction",
+    "ReaderProfile",
+    "ReadingEvent",
+    "ReadingProgress",
     "AudioAssetLink",
     "AudioProject",
     "AudioTimeline",
