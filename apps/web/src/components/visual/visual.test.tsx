@@ -230,3 +230,19 @@ it("keeps a draft typed before background reconciliation finished", async () => 
   await screen.findByText("Download draft");
   expect(screen.getByLabelText("Panel title")).toHaveValue("Unsent");
 });
+
+it("guards same-document Back when a local draft is open", () => {
+  const navigation = new EventTarget();
+  vi.stubGlobal("navigation", navigation);
+  vi.stubGlobal("confirm", () => false);
+  mount();
+  fireEvent.change(screen.getByLabelText("Panel title"), {
+    target: { value: "Not saved" },
+  });
+  const back = Object.assign(new Event("navigate", { cancelable: true }), {
+    navigationType: "traverse",
+    destination: { sameDocument: true, url: "/universes" },
+  });
+  expect(navigation.dispatchEvent(back)).toBe(false);
+  expect(screen.getByLabelText("Panel title")).toHaveValue("Not saved");
+});

@@ -143,9 +143,43 @@ export function Production({
         e.stopPropagation();
       }
     }
+    const navigation = (window as Window & { navigation?: EventTarget })
+      .navigation;
+    let confirmed = false;
+    const address = window.location.href;
+    function traverse(e: Event) {
+      const event = e as Event & {
+        navigationType: string;
+        destination: { sameDocument: boolean; url: string };
+      };
+      if (
+        event.navigationType !== "traverse" ||
+        !event.destination.sameDocument ||
+        !event.cancelable ||
+        event.destination.url === address
+      )
+        return;
+      confirmed = confirm("Leave without saving this production draft?");
+      if (!confirmed) event.preventDefault();
+    }
+    function fallback(e: PopStateEvent) {
+      if (
+        window.location.href !== address &&
+        !confirmed &&
+        !confirm("Leave without saving this production draft?")
+      ) {
+        e.stopImmediatePropagation();
+        window.history.pushState(null, "", address);
+      }
+      confirmed = false;
+    }
+    navigation?.addEventListener("navigate", traverse);
+    window.addEventListener("popstate", fallback, true);
     window.addEventListener("beforeunload", warn);
     document.addEventListener("click", leave, true);
     return () => {
+      navigation?.removeEventListener("navigate", traverse);
+      window.removeEventListener("popstate", fallback, true);
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("click", leave, true);
     };
