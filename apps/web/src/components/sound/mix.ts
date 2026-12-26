@@ -67,6 +67,8 @@ export function placeLine(r: Reel, l: Line): Reel {
     character_id: take.character_id,
   };
   if (held) {
+    if (r.tracks.some((t) => t.locked && t.clips.some((c) => (c as SoundClip).line_id === l.id)))
+      return r;
     // A split line has several clips; the new take replaces them all.
     const rest = r.tracks.map((t) => ({
       ...t,
@@ -135,8 +137,12 @@ export function loop(r: Reel, id: string): Reel {
   };
 }
 /** Read the real length so clips never run past their file. */
-export function measure(url: string) {
-  const node = new Audio(url);
+export async function measure(url: string) {
+  // Browsers only know the length of a complete local copy.
+  const response = await fetch(url);
+  if (!response.ok) throw Error("That audio file could not be loaded.");
+  const local = URL.createObjectURL(await response.blob());
+  const node = new Audio(local);
   return new Promise<number>((done, reject) => {
     node.onloadedmetadata = () =>
       Number.isFinite(node.duration)
@@ -144,5 +150,5 @@ export function measure(url: string) {
         : reject(Error("This browser cannot read the length of that audio file."));
     node.onerror = () =>
       reject(Error("This browser cannot read that audio file."));
-  });
+  }).finally(() => URL.revokeObjectURL(local));
 }

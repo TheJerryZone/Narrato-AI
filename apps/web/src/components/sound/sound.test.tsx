@@ -66,6 +66,9 @@ describe("mix", () => {
     let r = placeLine(toReel({ tracks: [] }), line());
     r = split(r, onTimeline(r, "l1")!.id, 700);
     expect(r.tracks[0].clips).toHaveLength(2);
+    const locked = { ...r, tracks: r.tracks.map((t) => ({ ...t, locked: true })) };
+    const newer = line({ recording_id: "t2", recordings: [take("t2")] });
+    expect(placeLine(locked, newer)).toBe(locked);
     r = placeLine(r, line({ recording_id: "t2", recordings: [take("t2"), take("t1")] }));
     expect(r.tracks[0].clips.map((c) => c.asset_id)).toEqual(["asset-t2"]);
   });

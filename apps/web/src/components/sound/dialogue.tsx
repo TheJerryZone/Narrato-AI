@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ordered, type Item } from "../stories/book";
 import { Field, Select } from "../visual/fields";
 import { audioUrl, people, send, type Desk } from "./desk";
-import { approved, onTimeline, placeLine, working, type Line, type Take } from "./mix";
+import { placeLine, working, type Line, type Take } from "./mix";
 
 const NARRATOR = "narrator";
 
@@ -24,10 +24,7 @@ export function Dialogue({ d }: { d: Desk }) {
       !d.drafts.includes(l.id) &&
       !l.recordings.some((r) => working(r) || ["pending", "approved"].includes(r.status)),
   );
-  const ready = lines.filter((l) => {
-    const take = approved(l);
-    return take && onTimeline(d.reel, l.id)?.asset_id !== take.asset_id;
-  });
+  const ready = lines.filter((l) => placeLine(d.reel, l) !== d.reel);
   return (
     <>
       {!speech.configured && (
