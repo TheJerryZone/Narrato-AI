@@ -160,16 +160,14 @@ it("round trips panel edits through undo, redo and version-bound save", async ()
   });
 });
 it("retains unsaved art direction after a write conflict", async () => {
-  mount();
+  const initial = mount();
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue(
-        new Response(JSON.stringify({ error: { message: "Conflict" } }), {
-          status: 409,
-        }),
-      ),
+    vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: { message: "Conflict" } }), {
+        status: 409,
+      }),
+    ),
   );
   fireEvent.change(screen.getByLabelText("Camera angle"), {
     target: { value: "From below" },
@@ -177,6 +175,24 @@ it("retains unsaved art direction after a write conflict", async () => {
   fireEvent.click(screen.getByText("Save cut"));
   await screen.findByText("Download draft");
   expect(screen.getByLabelText("Camera angle")).toHaveValue("From below");
+  vi.stubGlobal("confirm", () => true);
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ...initial,
+            project: { ...initial.project, version: 2 },
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(new Response("[]")),
+  );
+  fireEvent.click(screen.getByText("Discard local edits"));
+  await screen.findByText(/v2 · Saved/);
+  expect(screen.getByLabelText("Camera angle")).toHaveValue("Eye level");
 });
 it("keeps the reader out of write controls", () => {
   mount(false);

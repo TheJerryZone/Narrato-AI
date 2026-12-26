@@ -159,7 +159,7 @@ The API trusts `X-Narrato-Client-IP` and `X-Narrato-Client-User-Agent` when pres
 
 ## Current status
 
-- Sign-in, organizations, RBAC, invitations, the Universe Architect, Character Intelligence and the Narrative Studio are available in the API and web app.
+- Sign-in, organizations, RBAC, invitations, the Universe Architect, Character Intelligence, the Narrative Studio and Visual Production Studio are available in the API and web app.
 - Gemini is the only AI provider. AI output stays a proposal until someone approves it.
 - Image generation has not succeeded against the live provider, because the key used had no image quota. Reference uploads work without it.
 - Voice profiles and dialogue are text only.
@@ -174,6 +174,16 @@ Open **Narrative Studio** or select it inside a universe. Choose **New story** t
 - Author and co-writer use the existing Writer role. Reviewers can discuss and propose edits. Approval and promotion require `content.approve`. A new edit is a draft, not an inherited sign-off. Collaboration is asynchronous.
 - Writing assistance uses the configured text provider. Each brief controls the excerpt budget (2,000–24,000 approximate tokens, estimated at three characters per token; instructions and selection are separate). Context is selective, not an exhaustive audit. The Guardian can check chronology, repeated scenes and plot links without a provider.
 - The writing workspace is plain text. Markdown and Fountain downloads use a heading/scene subset, not a full typesetting or publishing pipeline. Append a chosen ending as a scene to include it in the manuscript. Revision logs and individual snapshots download separately.
+
+## Visual Production Studio
+
+Open **Visual Production Studio** from Systems or a universe. Choose **New visual project**. Projects can be independent of a story, but always use the access boundary of a universe. Selecting a story pins its current official version. Changes and restores create new cuts via **Save cut**. When another editor wins a save, download the draft before discarding it to reload the latest cut.
+
+- **Storyboard:** plan manually or request an adaptation of selected text. The AI returns editable proposals; accepting them only appends to the local draft. The original manuscript does not change.
+- **Identity Lock:** assign approved Visual Lab references to timeline ranges. Explicit panel overrides win, then matching ranges, then an undated default. An attachment is guidance, not a guarantee of identity.
+- **Frame Generator:** the API claims PostgreSQL jobs asynchronously when the image provider is configured. Use the same provider/model and shared asset storage across API replicas. Transient provider failures retry once; quota failures do not. A take stays private to the project until review. Approving adds it to the universe asset library, not the panel. Placement, saving and locking are separate actions. Uploaded artwork works without AI.
+- **Canvas:** use the layer inspector or drag and resize directly. The reader and exports use the same Canvas 2D renderer. Webtoons are continuous sheets exported in slices. Red guides indicate lettering overflow, which must be corrected before export. Layer locks prevent accidental direct edits; the server enforces artwork approval locks. Active cut assets cannot be deleted. Back up storage and PostgreSQL together; historical versions do not duplicate asset bytes.
+- **Outputs:** export on the client in PNG, JPEG or raster PDF. Full-project packages include JSON, originals, page renders and storyboard sheets. Downloaded archives are not database backups. Verify the result against the target publication's own specifications. External provider use sends selected excerpts and, for image operations, reference artwork. Review your studio’s content policy before enabling it.
 
 ## Legacy prototype
 

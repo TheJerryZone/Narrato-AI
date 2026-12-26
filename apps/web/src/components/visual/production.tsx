@@ -323,12 +323,25 @@ export function Production({
                 Download draft
               </button>
               <button
+                disabled={busy}
                 onClick={() => {
-                  if (confirm("Discard local edits?")) {
-                    setBoard(studio.board as Board);
-                    undo([]);
-                    redo([]);
-                    fail("");
+                  if (
+                    confirm(
+                      "Discard local edits and load the latest saved cut?",
+                    )
+                  ) {
+                    void action(async () => {
+                      const [latest, art] = await Promise.all([
+                        architectFetch<Studio>(path),
+                        architectFetch<Asset[]>(`universes/${world.id}/assets`),
+                      ]);
+                      setStudio(latest);
+                      setBoard(latest.board as Board);
+                      setAssets(art);
+                      undo([]);
+                      redo([]);
+                      annotate("");
+                    });
                   }
                 }}
               >
