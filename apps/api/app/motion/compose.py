@@ -70,8 +70,12 @@ def envelope(clip: Clip, at: int) -> float:
 
 
 def duration(reel: Reel) -> int:
-    ends = [c.start + c.length for t in reel.tracks if not t.hidden for c in t.clips]
-    return max(ends, default=0) or sum(shot.duration for shot in reel.shots)
+    tracks = [t for t in reel.tracks if not t.hidden and t.clips]
+    ends = [c.start + c.length for t in tracks for c in t.clips]
+    # Sound alone does not shorten the planned shots.
+    if all(t.kind in ("dialogue", "sound", "music") for t in tracks):
+        ends.append(sum(shot.duration for shot in reel.shots))
+    return max(ends, default=0)
 
 
 def lift(art: Image.Image, cut: Cutout) -> Image.Image:
