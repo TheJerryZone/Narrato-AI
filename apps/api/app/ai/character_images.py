@@ -152,7 +152,6 @@ async def generate_reference(
             "asset_id": asset.id,
             "slot": payload.slot,
             "look_label": payload.look_label,
-            "generation_instructions": payload.instructions,
             "generation_id": generation.id,
         },
         actor_user_id=actor_user_id,

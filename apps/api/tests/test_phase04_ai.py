@@ -385,20 +385,31 @@ def test_image_generation_uses_approved_references_only(
     client.app.dependency_overrides[get_image_provider] = lambda: provider  # type: ignore[attr-defined]
     try:
         first = client.post(
-            f"{url}/images", json={"slot": "primary", "instructions": "Keep the scar"}
+            f"{url}/images", json={"slot": "primary", "instructions": "Red cloak"}
         )
         assert first.status_code == 201, first.text
         ref = first.json()
         assert ref["approved"] is False
         body = {"slot": "outfit", "reference_ids": [ref["id"]]}
         assert client.post(f"{url}/images", json=body).status_code == 422
+        saved = client.put(
+            f"{url}/references/{ref['id']}",
+            json={
+                "asset_id": ref["asset_id"],
+                "slot": "primary",
+                "generation_instructions": "Keep the scar",
+                "expected_version": 1,
+            },
+        )
+        assert saved.status_code == 200, saved.text
         client.post(
             f"{url}/references/{ref['id']}/approval",
-            json={"expected_version": 1, "approved": True},
+            json={"expected_version": 2, "approved": True},
         )
         assert client.post(f"{url}/images", json=body).status_code == 201
         assert seen[-1][0].data == png()
         assert "attached image 1: Keep the scar" in prompts[-1]
+        assert "Red cloak" not in prompts[-1]
         provider.error = AIProviderError("ai_quota_exceeded", "No quota")
         refused = client.post(f"{url}/images", json={"slot": "face"})
         assert refused.json()["error"]["code"] == "ai_quota_exceeded"
