@@ -286,3 +286,94 @@ class MotionStudio(TextInput):
     renders: list[RenderRead]
     findings: list[FindingRead]
     profiles: list[ProfileRead]
+
+
+class GenerationInput(Expected):
+    kind: Literal["image", "video"]
+    shot_id: UUID | None = None
+    prompt: str = Field(default="", max_length=8000)
+    avoid: Copy = ""
+    start_id: UUID | None = None
+    end_id: UUID | None = None
+    references: list[UUID] = Field(default_factory=list, max_length=6)
+    seconds: int = Field(default=5, ge=1, le=60)
+    resolution: str = Field(default="720p", max_length=10)
+    aspect: str = Field(default="16:9", max_length=10)
+    intensity: float = Field(default=0.5, ge=0, le=1)
+
+
+class GenerationBrief(TextInput):
+    style: str
+    prompt: str
+    avoid: str
+    references: list[UUID]
+
+
+class GenerationDecision(TextInput):
+    approve: bool
+
+
+class RenderInput(Expected):
+    kind: Literal["mp4", "gif"] = "mp4"
+    height: Literal[360, 480, 720, 1080] = 720
+    quality: Literal["draft", "standard", "high"] = "standard"
+    start: Ms = Field(default=0, ge=0, le=600000)
+    end: Ms | None = Field(default=None, ge=40, le=600000)
+
+
+class StyleRead(TextInput):
+    key: str
+    label: str
+    medium: str
+    line: str
+    color: str
+    figures: str
+    backgrounds: str
+    composition: str
+    motion: str
+    avoid: str
+
+
+class ProviderRead(TextInput):
+    kind: Literal["image", "video", "planning", "inspection", "render", "voice"]
+    provider: str | None
+    model: str | None
+    configured: bool
+    capabilities: dict[str, Any]
+    last_error: str | None = None
+
+
+class MotionTools(TextInput):
+    styles: list[StyleRead]
+    providers: list[ProviderRead]
+
+
+class PlanInput(Expected):
+    task: Literal["adapt", "action", "performance", "camera"]
+    section_id: UUID | None = None
+    page_id: UUID | None = None
+    shot_id: UUID | None = None
+    characters: list[UUID] = Field(default_factory=list, max_length=12)
+    question: Copy = ""
+    count: int = Field(default=6, ge=1, le=16)
+
+
+class PlannedShot(TextInput):
+    shot: Shot
+    effects: list[EffectKind]
+
+
+class PlanReply(TextInput):
+    advice: str
+    shots: list[PlannedShot]
+
+
+class InspectInput(Expected):
+    clip_id: UUID | None = None
+    generation_id: UUID | None = None
+
+
+class InspectReply(TextInput):
+    advice: str
+    findings: int
+    inspected_ms: list[int]

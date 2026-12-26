@@ -66,7 +66,7 @@ def output_size(reel: Reel, height: int) -> tuple[int, int]:
     return int(reel.width * ratio) // 2 * 2, int(reel.height * ratio) // 2 * 2
 
 
-def sound(reel: Reel, files: dict[UUID, Path]) -> tuple[list[str], str]:
+def sound(reel: Reel, files: dict[UUID, Path], start: int) -> tuple[list[str], str]:
     inputs: list[str] = []
     chains: list[str] = []
     for track in reel.tracks:
@@ -96,7 +96,8 @@ def sound(reel: Reel, files: dict[UUID, Path]) -> tuple[list[str], str]:
     # ffmpeg 4.4's amix always divides by the input count, so scale it back.
     mix = (
         f"{labels}amix=inputs={len(chains)}:dropout_transition=100000,"
-        f"volume={len(chains)},alimiter=limit=0.95,apad[mix]"
+        f"volume={len(chains)},alimiter=limit=0.95,"
+        f"apad,atrim=start={start / 1000},asetpts=PTS-STARTPTS[mix]"
     )
     return inputs, ";".join([*chains, mix])
 
@@ -110,12 +111,15 @@ def render(
     height: int,
     quality: str,
     progress: Callable[[int], None],
+    span: tuple[int, int] | None = None,
 ) -> None:
     if not shutil.which("ffmpeg"):
         raise RenderError("Rendering needs ffmpeg on the server")
     total = duration(reel)
     if not total:
         raise RenderError("Add a clip to the timeline before rendering")
+    first, last = span or (0, total)
+    length = last - first
     size = output_size(reel, height)
     fps = min(reel.fps, 12) if kind == "gif" else reel.fps
     stills: dict[UUID, Image.Image] = {}
@@ -150,7 +154,7 @@ def render(
             str(target),
         ]
     else:
-        inputs, graph = sound(reel, {k: v[0] for k, v in files.items()})
+        inputs, graph = sound(reel, {k: v[0] for k, v in files.items()}, first)
         command += inputs
         if graph:
             command += ["-filter_complex", graph, "-map", "0:v", "-map", "[mix]"]
@@ -158,16 +162,16 @@ def render(
         command += [
             "-c:v", "libx264", "-preset", "veryfast", "-crf", str(QUALITY[quality]),
             "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-            "-t", str(total / 1000), str(target),
+            "-t", str(length / 1000), str(target),
         ]  # fmt: skip
-    count = max(1, round(total * fps / 1000))
+    count = max(1, round(length * fps / 1000))
     with tempfile.TemporaryFile() as errors:
         encoder = subprocess.Popen(command, stdin=subprocess.PIPE, stderr=errors)
         assert encoder.stdin
         try:
             shown = -1
             for i in range(count):
-                image = frame(reel, i * 1000 // fps, size, source)
+                image = frame(reel, first + i * 1000 // fps, size, source)
                 encoder.stdin.write(image.convert("RGB").tobytes())
                 done = i * 98 // count
                 if done != shown:

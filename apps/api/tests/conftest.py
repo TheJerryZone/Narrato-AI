@@ -32,6 +32,7 @@ API_ROOT = Path(__file__).parents[1]
 
 os.environ.setdefault("DATABASE_URL", TEST_DATABASE_URL)
 os.environ.setdefault("APP_ENV", "test")
+os.environ.setdefault("MOTION_WORKERS", "false")
 os.environ.setdefault("AUTH_MODE", "development")
 os.environ.setdefault("DEV_USER_EMAIL", "dev@narrato.local")
 

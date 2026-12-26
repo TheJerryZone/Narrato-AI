@@ -8,6 +8,7 @@ from redis.asyncio import Redis
 
 from app.ai.factory import build_ai_registry
 from app.ai.images import build_image_provider
+from app.ai.video import build_video_provider
 from app.api.health import router as health_router
 from app.api.v1.router import router as v1_router
 from app.auth.rate_limit import build_rate_limiter
@@ -17,6 +18,7 @@ from app.core.logging import configure_logging
 from app.core.request_context import request_id_middleware
 from app.db.session import make_engine, make_session_factory
 from app.email.factory import build_email_sender
+from app.motion import jobs as motion
 from app.storage.factory import build_storage
 from app.visual.frames import worker
 
@@ -49,12 +51,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if application.state.image_provider
             else None
         )
+        application.state.motion_signals = {
+            kind: asyncio.Event() for kind in ("generate", "render")
+        }
+        tasks = [
+            asyncio.create_task(motion.worker(application, kind))
+            for kind in application.state.motion_signals
+            if configured_settings.motion_workers
+        ]
+        if queue:
+            tasks.append(queue)
         try:
             yield
         finally:
-            if queue:
-                queue.cancel()
-                await asyncio.gather(queue, return_exceptions=True)
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
             if redis_client is not None:
                 await redis_client.aclose()
             await engine.dispose()
@@ -98,6 +110,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.ai_registry = build_ai_registry(configured_settings)
     application.state.image_provider = build_image_provider(configured_settings)
     application.state.image_last_error = None
+    application.state.video_provider = build_video_provider(configured_settings)
+    application.state.motion_errors = {}
     application.include_router(health_router)
     application.include_router(v1_router)
     application.add_middleware(

@@ -41,6 +41,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: uv sync --frozen
         working-directory: apps/api
       - run: uv run ruff check .

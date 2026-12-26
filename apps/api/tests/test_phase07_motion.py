@@ -1,8 +1,16 @@
+import asyncio
 import copy
+import json
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
+import httpx
 import pytest
 
+from app.ai.images import ReferenceImage
+from app.ai.types import AIProviderError
+from app.ai.video import GeminiVideoProvider, GeneratedVideo, VideoRequest
+from app.motion.jobs import generate_one, render_one
 from tests.test_phase04_characters import make_character, make_universe, set_role
 from tests.test_phase06_visual import upload
 
@@ -115,3 +123,165 @@ def test_isolation_and_roles(client, motion, tenant_factory):
     set_role(tenant, "viewer")
     assert client.get(path).status_code == 200
     assert save(client, path, reel).status_code == 403
+
+
+def run(client, step):
+    return client.portal.call(step, client.app)
+
+
+def test_render_exports_the_saved_version(client, motion, tmp_path):
+    _, _, path, reel, _ = motion
+    r = client.post(path + "/renders", json=dict(version=1, height=360))
+    assert r.status_code == 202, r.text
+    again = client.post(path + "/renders", json=dict(version=1, height=360))
+    assert again.status_code == 409
+    assert run(client, render_one)
+    job = client.get(path).json()["renders"][0]
+    assert (job["status"], job["progress"]) == ("done", 100), job
+    file = client.get(f"{path}/renders/{job['id']}/file")
+    assert file.content[4:8] == b"ftyp"
+    out = tmp_path / "o.mp4"
+    out.write_bytes(file.content)
+    probe = subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_entries"]
+        + ["stream=width,height,nb_frames", "-of", "csv=p=0", str(out)],
+        text=True,
+    )
+    assert probe.strip() == "640,360,48"
+    client.post(path + "/renders", json=dict(version=1, height=360, kind="gif"))
+    assert run(client, render_one)
+    job = client.get(path).json()["renders"][0]
+    assert client.get(f"{path}/renders/{job['id']}/file").content[:4] == b"GIF8"
+
+
+def test_failed_and_cancelled_renders_keep_the_reel(client, motion):
+    _, base, path, reel, _ = motion
+    bad = client.post(
+        base + "/assets",
+        files={"file": ("x.mp3", b"ID3" + b"\x00" * 200, "audio/mpeg")},
+    ).json()["id"]
+    edited = copy.deepcopy(reel)
+    clip = dict(title="Broken", asset_id=bad, start=0, length=900)
+    edited["tracks"].append(dict(title="Score", kind="music", clips=[clip]))
+    assert save(client, path, edited).status_code == 200
+    client.post(path + "/renders", json=dict(version=2, height=360))
+    assert run(client, render_one)
+    job = client.get(path).json()["renders"][0]
+    assert job["status"] == "failed" and "media" in job["error"]
+    client.post(path + "/renders", json=dict(version=1, height=360))
+    key = client.get(path).json()["renders"][0]["id"]
+    assert client.delete(f"{path}/renders/{key}").status_code == 204
+    assert not run(client, render_one)
+    assert client.get(path).json()["project"]["version"] == 2
+
+
+class Video:
+    name = "fixture"
+    model = "clip"
+    capabilities = GeminiVideoProvider.capabilities
+
+    def __init__(self, error=None):
+        self.error = error
+        self.requests = []
+
+    async def generate(self, request):
+        self.requests.append(request)
+        if self.error:
+            raise self.error
+        return GeneratedVideo(b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 40, "90 tokens")
+
+
+def test_video_take_needs_approval(client, motion):
+    tenant, _, path, reel, _ = motion
+    shot = reel["shots"][0]["id"]
+    art = reel["tracks"][0]["clips"][0]["asset_id"]
+    ask = dict(version=1, kind="video", shot_id=shot, prompt="Hair drifts")
+    assert client.post(path + "/generations", json=ask).status_code == 503
+    client.app.state.video_provider = provider = Video()
+    brief = client.post(path + "/brief", json=ask).json()
+    assert "black-and-white" in brief["style"] and "Sol" in brief["prompt"]
+    for change in (dict(seconds=2), dict(end_id=art), dict(resolution="8k")):
+        r = client.post(path + "/generations", json=ask | change)
+        assert r.status_code == 422, change
+    r = client.post(
+        path + "/generations", json=ask | dict(start_id=art, end_id=art, seconds=10)
+    )
+    assert r.status_code == 202, r.text
+    assert run(client, generate_one)
+    assert provider.requests[0].start and provider.requests[0].end
+    assert "screentone" in provider.requests[0].prompt
+    take = client.get(path).json()["generations"][0]
+    assert take["status"] == "pending" and take["result_id"] is None
+    assert save(client, path, reel | {"shots": [], "tracks": []}).status_code == 409
+    url = f"{path}/generations/{take['id']}/review"
+    set_role(tenant, "writer")
+    assert client.post(url, json={"approve": True}).status_code == 403
+    set_role(tenant, "owner")
+    assert client.post(url, json={"approve": True}).status_code == 204
+    done = client.get(path).json()
+    assert done["generations"][0]["result_id"] and done["reel"] == reel
+
+
+def test_provider_refusal_is_reported(client, motion):
+    _, _, path, _, _ = motion
+    client.app.state.video_provider = Video(
+        AIProviderError("ai_quota_exceeded", "No video quota")
+    )
+    ask = dict(version=1, kind="video", prompt="Rain")
+    assert client.post(path + "/generations", json=ask).status_code == 202
+    assert run(client, generate_one)
+    take = client.get(path).json()["generations"][0]
+    assert (take["status"], take["error"]) == ("failed", "No video quota")
+    tools = client.get(path.rsplit("/", 1)[0] + "/tools").json()
+    states = {t["kind"]: t for t in tools["providers"]}
+    assert states["video"]["last_error"] == "No video quota"
+    assert states["voice"]["configured"] is False
+    assert len({t["medium"] for t in tools["styles"]}) == 7
+
+
+def test_gemini_video_adapter():
+    seen = []
+
+    def reply(request):
+        seen.append(request)
+        base = "https://generativelanguage.googleapis.com/v1beta/files/abc"
+        if request.method == "POST":
+            part = dict(type="video", uri=base + ":download?alt=media")
+            step = dict(type="model_output", content=[part])
+            return httpx.Response(200, json=dict(steps=[step]))
+        if request.url.path.endswith(":download"):
+            return httpx.Response(302, headers={"location": "https://cdn.test/v"})
+        if request.url.host == "cdn.test":
+            return httpx.Response(200, content=b"\x00\x00\x00\x18ftypmp42")
+        return httpx.Response(200, json={"state": "ACTIVE"})
+
+    provider = GeminiVideoProvider(
+        api_key="k", model="m", transport=httpx.MockTransport(reply)
+    )
+    frame = ReferenceImage(b"a", "image/png")
+    ask = VideoRequest("Go", 5, "720p", "16:9", frame, frame, (frame,))
+    assert asyncio.run(provider.generate(ask)).data[4:8] == b"ftyp"
+    body = json.loads(seen[0].content)
+    assert [x["type"] for x in body["input"]] == ["image"] * 3 + ["text"]
+    assert body["response_format"]["duration"] == "5s"
+    assert "x-goog-api-key" not in seen[-1].headers
+
+    refuse = GeminiVideoProvider(
+        api_key="k",
+        model="m",
+        transport=httpx.MockTransport(lambda _: httpx.Response(429)),
+    )
+    with pytest.raises(AIProviderError) as error:
+        asyncio.run(refuse.generate(ask))
+    assert error.value.code == "ai_quota_exceeded"
+
+
+def test_timeline_rules_and_findings(client, motion):
+    _, _, path, _, _ = motion
+    r = client.post(path + "/inspect", json=dict(version=1))
+    assert r.json()["findings"] == 1
+    finding = client.get(path).json()["findings"][0]
+    assert "no clip" in finding["evidence"] and finding["at_ms"] == 0
+    choice = dict(version=1, action="dismiss", target=finding["id"])
+    assert client.post(path + "/review", json=choice).status_code == 204
+    assert client.get(path).json()["findings"][0]["status"] == "dismissed"
