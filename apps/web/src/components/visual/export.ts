@@ -225,7 +225,6 @@ export async function output(
       ...b.panels.flatMap((p) => [p.asset_id, ...p.references]),
       ...b.pages.flatMap((p) => p.layers.map((l) => l.asset_id)),
       ...b.vault.flatMap((a) => [a.asset_id, a.replaces]),
-      ...d.studio.jobs.map((j) => j.result_id),
     ]);
     for (const id of new Set(b.looks.map((l) => l.character_id))) {
       const dossier = await architectFetch<Schema["CharacterDossier"]>(
@@ -235,9 +234,18 @@ export async function output(
         if (ref.approved && b.looks.some((l) => l.references.includes(ref.id)))
           ids.add(ref.asset_id);
     }
-    for (const id of ids) {
+    const optional = new Set(
+      d.studio.jobs.flatMap((j) =>
+        j.result_id && !ids.has(j.result_id) ? [j.result_id] : [],
+      ),
+    );
+    for (const id of [...ids, ...optional]) {
       if (!id) continue;
-      const blob = await source(id);
+      const res = await fetch(image(world, id));
+      if (optional.has(id) && res.status === 404) continue;
+      if (!res.ok) throw Error("Missing or unavailable artwork.");
+      ids.add(id);
+      const blob = await res.blob();
       const ext = blob.type.split("/")[1];
       if (!["jpeg", "webp", "gif", "png"].includes(ext))
         throw Error("Invalid image response");
