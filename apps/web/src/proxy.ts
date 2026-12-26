@@ -22,5 +22,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // The architect route checks sessions itself; matching it here would buffer uploads.
+  matcher: ["/((?!_next/static|_next/image|api/architect/|favicon.ico).*)"],
 };
