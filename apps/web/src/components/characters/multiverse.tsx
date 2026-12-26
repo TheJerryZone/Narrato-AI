@@ -11,6 +11,7 @@ import { Empty, RecordForm, Scene, send, useCharacterPath, useStudio, useTask } 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const portraitOf = (d: CharacterDossier) => d.references.find((r) => r.slot === "primary" && r.approved)?.asset_id ?? null;
 
 function Compare({ other }: { other: CharacterDossier }) {
@@ -20,7 +21,7 @@ function Compare({ other }: { other: CharacterDossier }) {
   return (
     <section aria-label="Comparison" className="mt-10">
       <div className="grid grid-cols-2 gap-4 sm:gap-8">
-        {sides.map((d) => <div key={d.entity.id} className="min-w-0"><Portrait universeId={universeId} assetId={portraitOf(d)} name={d.entity.name} className="aspect-[4/5] max-h-[28rem] w-full" /><p className="mt-3 break-words font-display text-2xl text-silver-50">{d.entity.name}</p><p className="text-sm text-silver-400">{d.memories.length} memories, {d.relations.length} relationships, {d.arcs.length} arcs</p></div>)}
+        {sides.map((d) => <div key={d.entity.id} className="min-w-0"><Portrait universeId={universeId} assetId={portraitOf(d)} name={d.entity.name} className="aspect-[4/5] max-h-[28rem] w-full" /><p className="mt-3 break-words font-display text-2xl text-silver-50">{d.entity.name}</p><p className="text-sm text-silver-400">{count(d.memories.length, "memory", "memories")}, {count(d.relations.length, "relationship")}, {count(d.arcs.length, "arc")}</p></div>)}
       </div>
       <dl className="mt-8 divide-y divide-white/10 border-y border-white/10 text-sm leading-6">
         {rows.map((r, i) => <div key={i} className="py-4"><dt className="text-silver-500">{r.label}</dt><dd className="mt-1 grid grid-cols-2 gap-4 sm:gap-8"><span className="min-w-0 break-words text-silver-200">{r.before || "Not set"}</span><span className="min-w-0 break-words text-silver-50">{r.after || "Not set"}</span></dd></div>)}

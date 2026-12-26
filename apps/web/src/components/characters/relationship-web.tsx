@@ -34,10 +34,16 @@ function Web({ relations, onSelect }: { relations: CharacterRelation[]; onSelect
     for (let i = 0; i < 220; i++) sim.tick();
     return new Map(all.map((n) => [n.id, { ...n, x: Math.max(70, Math.min(W - 70, n.x ?? 0)), y: Math.max(36, Math.min(H - 48, n.y ?? 0)) }]));
   }, [relations, me, dossier.entity.name]);
+  const xs = [...nodes.values()].map((n) => n.x);
+  const ys = [...nodes.values()].map((n) => n.y);
+  const width = Math.max(340, Math.max(...xs) - Math.min(...xs) + 170);
+  const height = Math.max(240, Math.max(...ys) - Math.min(...ys) + 110);
+  const left = (Math.max(...xs) + Math.min(...xs) - width) / 2;
+  const top = (Math.max(...ys) + Math.min(...ys) - height) / 2 + 8;
   const go = (id: string) => { if (id !== me) router.push(`/universes/${universeId}/characters/${id}`); };
   return (
     <div className="-mx-4 overflow-x-auto sm:mx-0">
-      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Relationship map" className="w-full min-w-[34rem]">
+      <svg viewBox={`${left} ${top} ${width} ${height}`} role="group" aria-label="Relationship map" className="mx-auto max-h-[28rem] w-full" style={{ minWidth: Math.min(width, 520) }}>
         {relations.map(({ relationship: r, perspectives }) => {
           const a = nodes.get(r.source.id);
           const b = nodes.get(r.target.id);

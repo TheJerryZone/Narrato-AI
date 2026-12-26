@@ -52,7 +52,7 @@ export function CastGallery({ universeId, cast, suggestions, ai, canCreate, canA
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 border-b border-white/10 pb-5">
-        <div className="min-w-0 flex-1 sm:max-w-xs"><Input type="search" aria-label="Search the cast" placeholder="Search the cast" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+        <div className="w-full min-w-0 sm:max-w-xs sm:flex-1"><Input type="search" aria-label="Search the cast" placeholder="Search the cast" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
         {cast.length > 1 && <Button size="sm" variant="ghost" href={`/universes/${universeId}/characters/scenes`}>Play a scene</Button>}
         {canCreate && <Button size="sm" onClick={() => setMode("manual")}>New character</Button>}
         {canCreate && ai.available && <Button size="sm" variant="secondary" onClick={() => setMode("ai")}>Imagine one with AI</Button>}
@@ -98,7 +98,7 @@ export function Portrait({ universeId, assetId, name, className = "" }: { univer
         // eslint-disable-next-line @next/next/no-img-element
         <img src={assetUrl(universeId, assetId)} alt={`Portrait of ${name}`} className="absolute inset-0 size-full object-cover" />
       ) : (
-        <span aria-hidden="true" className="absolute -bottom-[0.18em] -right-[0.04em] font-display text-[13rem] leading-none text-ink-600 select-none">{name.charAt(0).toUpperCase()}</span>
+        <span aria-hidden="true" className="absolute -bottom-[0.18em] right-[0.06em] font-display text-[13rem] leading-none text-ink-600 select-none">{name.charAt(0).toUpperCase()}</span>
       )}
     </div>
   );

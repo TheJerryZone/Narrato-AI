@@ -93,9 +93,9 @@ export function CharacterWorkspace({ universeId, universeName, initial, permissi
         </header>
         {entity.summary && <p className="mt-5 text-sm leading-6 text-silver-400 sm:hidden">{entity.summary}</p>}
         <div className="mt-9 grid min-w-0 gap-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-14">
-          <nav aria-label="Character rooms" className="-mx-4 flex gap-5 overflow-x-auto border-b border-white/10 px-4 lg:mx-0 lg:flex-col lg:gap-0 lg:self-start lg:border-b-0 lg:px-0 lg:sticky lg:top-24">
+          <nav aria-label="Character rooms" className="-mx-4 flex gap-5 overflow-x-auto [scrollbar-width:none] border-b border-white/10 px-4 lg:mx-0 lg:flex-col lg:gap-0 lg:self-start lg:border-b-0 lg:px-0 lg:sticky lg:top-24">
             {ROOMS.map((r) => (
-              <button key={r.id} type="button" aria-current={room === r.id ? "page" : undefined} onClick={() => setRoom(r.id)} className={`min-h-11 shrink-0 whitespace-nowrap border-b-2 text-left text-sm transition-colors lg:border-b-0 lg:border-l-2 lg:pl-4 ${room === r.id ? "border-amber-400 text-silver-50" : "border-transparent text-silver-400 hover:text-silver-50 lg:border-white/10"}`}>{r.label}</button>
+              <button key={r.id} type="button" aria-current={room === r.id ? "page" : undefined} onClick={(event) => { setRoom(r.id); event.currentTarget.scrollIntoView({ block: "nearest", inline: "center" }); }} className={`min-h-11 shrink-0 whitespace-nowrap border-b-2 text-left text-sm transition-colors lg:border-b-0 lg:border-l-2 lg:pl-4 ${room === r.id ? "border-amber-400 text-silver-50" : "border-transparent text-silver-400 hover:text-silver-50 lg:border-white/10"}`}>{r.label}</button>
             ))}
           </nav>
           <View key={room} />
