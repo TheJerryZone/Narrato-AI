@@ -209,13 +209,17 @@ export function envelope(c: Clip, at: number) {
   if (c.fade_out) level = Math.min(level, (c.length - at) / c.fade_out);
   return Math.max(0, Math.min(1, level));
 }
-export const total = (r: Reel) =>
-  Math.max(
-    0,
-    ...r.tracks
-      .filter((t) => !t.hidden)
-      .flatMap((t) => t.clips.map((c) => c.start + c.length)),
-  ) || r.shots.reduce((n, s) => n + s.duration, 0);
+export function total(r: Reel) {
+  const tracks = r.tracks.filter((t) => !t.hidden && t.clips.length);
+  // Sound alone does not shorten the planned shots.
+  const planned = tracks.every((t) => ["dialogue", "sound", "music"].includes(t.kind))
+    ? r.shots.reduce((n, s) => n + s.duration, 0)
+    : 0;
+  return Math.max(
+    planned,
+    ...tracks.flatMap((t) => t.clips.map((c) => c.start + c.length)),
+  );
+}
 
 /* Timeline edits. Each returns a new reel so undo can keep the old one. */
 export function findClip(r: Reel, id: string | null) {

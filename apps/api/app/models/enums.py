@@ -191,6 +191,9 @@ class AssetKind(StrEnum):
     REFERENCE_ART = "reference_art"
     MAP_ILLUSTRATION = "map_illustration"
     DOCUMENT = "document"
+    VOICE_RECORDING = "voice_recording"
+    SOUND_EFFECT = "sound_effect"
+    MUSIC = "music"
     OTHER = "other"
 
 

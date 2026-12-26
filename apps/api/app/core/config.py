@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_image_model: str = "gemini-3.1-flash-image"
+    gemini_speech_model: str = "gemini-3.8-flash-tts"
     motion_workers: bool = True
     gemini_video_model: str = "gemini-omni-1.2-flash"
     ai_request_timeout_s: float = Field(default=60.0, gt=0, le=300)

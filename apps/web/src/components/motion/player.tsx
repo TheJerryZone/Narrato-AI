@@ -67,11 +67,13 @@ export function Player({
   universe,
   types,
   transport,
+  audioOnly = false,
 }: {
   reel: Reel;
   universe: string;
   types: Map<string, string>;
   transport: Transport;
+  audioOnly?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef(reel);
@@ -215,7 +217,9 @@ export function Player({
   useEffect(paint, [paint, size.width, size.height]);
   return (
     <section className="ms-player" aria-label="Preview">
-      <canvas ref={canvas} {...size} role="img" aria-label={`Preview at ${clock(time)}`} />
+      {!audioOnly && (
+        <canvas ref={canvas} {...size} role="img" aria-label={`Preview at ${clock(time)}`} />
+      )}
       <div className="ms-transport">
         <button aria-label="Back to start" onClick={() => transport.seek(0)}>
           <SkipBack size={16} />

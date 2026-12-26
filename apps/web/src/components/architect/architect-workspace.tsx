@@ -165,6 +165,7 @@ export function ArchitectWorkspace({
           <Link href={`/universes/${universeId}/stories`} className="rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap text-amber-300 hover:bg-white/5">Narrative Studio</Link>
           <Link href={`/universes/${universeId}/visual`} className="rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap text-orange-300 hover:bg-white/5">Visual Production Studio</Link>
           <Link href={`/universes/${universeId}/motion`} className="rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap text-cyan-300 hover:bg-white/5">Motion Studio</Link>
+          <Link href={`/universes/${universeId}/sound`} className="rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap text-cyan-300 hover:bg-white/5">Sound Studio</Link>
         </nav>
 
         <button

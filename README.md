@@ -159,7 +159,7 @@ The API trusts `X-Narrato-Client-IP` and `X-Narrato-Client-User-Agent` when pres
 
 ## Current status
 
-- Sign-in, organizations, RBAC, invitations, the Universe Architect, Character Intelligence, the Narrative Studio, Visual Production Studio and Motion Studio are available in the API and web app.
+- Sign-in, organizations, RBAC, invitations, the Universe Architect, Character Intelligence, the Narrative Studio, Visual Production Studio, Motion Studio and Sound Studio are available in the API and web app.
 - Gemini is the only AI provider. AI output stays a proposal until someone approves it.
 - Image and video generation have not succeeded against the live provider, because the key used had no quota for either. Reference uploads work without it.
 - Voice profiles and dialogue are text only.
@@ -196,6 +196,15 @@ Open **Motion Studio** from Systems or a universe. An animation can use a story,
 - **Generated takes** use the Gemini Interactions API and wait for approval. Approving adds the file to universe assets without changing the timeline.
 - **Motion Guardian** samples up to eight frames per clip, so it can miss problems between them.
 - **Voice and lip-sync** are not connected. Captions store speaker, line and timing.
+
+## Sound Studio
+
+Open **Sound Studio** from Systems or a universe. Import a scene's lines, give each speaker a voice, record and approve lines, then arrange dialogue, effects and music and send the result to an animation or export it.
+
+- **Voices use Gemini TTS** (`GEMINI_SPEECH_MODEL`) and need the same key as the other AI features. Lines record one at a time. Short rate limits are retried automatically; an exhausted quota fails the recording with the reason.
+- **Recordings need `content.approve`** before they can go on the timeline. Approved ones become universe assets, so re-recording one line never changes another.
+- **Built-in effects** are synthesised with `ffmpeg`, not recorded.
+- **Not included:** voice cloning, lip-sync, AI music, dubbing and mastering.
 
 ## Legacy prototype
 
