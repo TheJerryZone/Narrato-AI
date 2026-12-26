@@ -3,9 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SuggestionRead } from "@/components/architect/architect-client";
 import { Proposal } from "@/components/characters/assistant";
-import type { CharacterDossier } from "@/components/characters/characters-client";
+import type { CharacterDossier, FindingRead } from "@/components/characters/characters-client";
 import { profileChanges } from "@/components/characters/evolution-arc";
 import { StudioProvider, type Studio } from "@/components/characters/kit";
+import { Finding } from "@/components/characters/identity-guardian";
 import { MemoryVault } from "@/components/characters/memory-vault";
 
 const memory = {
@@ -54,6 +55,15 @@ describe("MemoryVault", () => {
     render(<StudioProvider value={studio({ create: false, edit: false, approve: false })}><MemoryVault /></StudioProvider>);
     expect(screen.queryByRole("button", { name: "Add memory" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Finding", () => {
+  const finding = { id: "f1", area: "age", severity: "high", summary: "Two ages", status: "open", evidence: [], explanations: [], correction: null, proposed_change: null, resolution_note: null } as unknown as FindingRead;
+
+  it.each([[true, 1], [false, 0]])("offers resolution only with approval rights (%s)", (approve, count) => {
+    render(<StudioProvider value={studio({ approve })}><ul><Finding finding={finding} onResolved={vi.fn()} /></ul></StudioProvider>);
+    expect(screen.queryAllByRole("button", { name: "Dismiss" })).toHaveLength(count);
   });
 });
 

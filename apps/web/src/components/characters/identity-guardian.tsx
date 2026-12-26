@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 const SEVERITY = { high: ["Serious", "text-danger"], medium: ["Worth a look", "text-amber-400"], low: ["Minor", "text-silver-400"] } as const;
 const RESOLVED = { accepted: "Accepted as a problem", dismissed: "Dismissed", intentional: "Intentional, part of the story", open: "" };
 
-function Finding({ finding, onResolved }: { finding: FindingRead; onResolved: () => Promise<void> }) {
+export function Finding({ finding, onResolved }: { finding: FindingRead; onResolved: () => Promise<void> }) {
   const { can, refresh } = useStudio();
   const path = useCharacterPath();
   const [note, setNote] = useState("");
@@ -33,8 +33,8 @@ function Finding({ finding, onResolved }: { finding: FindingRead; onResolved: ()
       {finding.explanations.length > 0 && <div className="mt-3 text-sm leading-6 text-silver-400"><p className="text-silver-500">It may be fine if</p><ul>{finding.explanations.map((e, i) => <li key={i}>{e}</li>)}</ul></div>}
       {finding.correction && <p className="mt-3 max-w-prose text-sm leading-6 text-silver-200"><span className="text-silver-500">Suggested fix: </span>{finding.correction}</p>}
       {change && <p className="mt-3 max-w-prose text-sm leading-6 text-silver-200"><span className="text-silver-500">{humanize(change.field)}: </span><del className="text-silver-500">{change.previous ?? "not set"}</del> <ins className="no-underline">{change.value}</ins></p>}
-      {can.edit && <><Input aria-label="Note" className="mt-4 max-w-md" maxLength={500} placeholder="Note for the record (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-        <div className="mt-3 flex flex-wrap gap-2">{change && can.approve && <Button size="sm" disabled={task.busy} onClick={() => resolve("accepted", true)}>Apply the fix</Button>}<Button size="sm" variant="secondary" disabled={task.busy} onClick={() => resolve("intentional")}>It is intentional</Button><Button size="sm" variant="ghost" disabled={task.busy} onClick={() => resolve("accepted")}>I will fix it myself</Button><Button size="sm" variant="ghost" disabled={task.busy} onClick={() => resolve("dismissed")}>Dismiss</Button></div></>}
+      {can.approve && <><Input aria-label="Note" className="mt-4 max-w-md" maxLength={500} placeholder="Note for the record (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+        <div className="mt-3 flex flex-wrap gap-2">{change && <Button size="sm" disabled={task.busy} onClick={() => resolve("accepted", true)}>Apply the fix</Button>}<Button size="sm" variant="secondary" disabled={task.busy} onClick={() => resolve("intentional")}>It is intentional</Button><Button size="sm" variant="ghost" disabled={task.busy} onClick={() => resolve("accepted")}>I will fix it myself</Button><Button size="sm" variant="ghost" disabled={task.busy} onClick={() => resolve("dismissed")}>Dismiss</Button></div></>}
       {task.error && <Alert variant="error" className="mt-3">{task.error}</Alert>}
     </li>
   );
