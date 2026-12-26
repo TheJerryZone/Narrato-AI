@@ -14,6 +14,7 @@ import {
 } from "./board";
 import {
   newLayer,
+  appendLayer,
   newPage,
   boxDrag,
   arrange,
@@ -279,4 +280,17 @@ it("restores a sheet with missing panel, scene and appearance dependencies", () 
     scenes: [sc],
     looks: [look],
   });
+});
+
+it("grows a packed vertical sheet before placing another shot", () => {
+  const p = arrange(newPage(true, 0), [panel("s")], 1);
+  const next = appendLayer(p, "frame", { panel_id: "new" });
+  expect(next.layers[1].y).toBe(p.height + p.gutter);
+  expect(next.height).toBe(next.layers[1].y + next.layers[1].h);
+  expect(() =>
+    appendLayer(
+      { ...next, height: 40000, layers: [{ ...next.layers[0], h: 40000 }] },
+      "frame",
+    ),
+  ).toThrow();
 });

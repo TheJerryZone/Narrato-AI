@@ -7,7 +7,7 @@ import {
 import { move, replace, uid, type Layer, type Page, type Desk } from "./board";
 import { paint } from "./draw";
 import {
-  newLayer,
+  appendLayer,
   newPage,
   fitBox,
   clamp,
@@ -196,10 +196,16 @@ function Editor({ d, page: p }: { d: Desk; page: Page }) {
   }
   function add(kind: Layer["kind"], options: Partial<Layer> = {}) {
     if (!edit) return;
-    const l = newLayer(p, kind, options);
-    update({ layers: [...p.layers, l] });
-    select(l.id);
-    reveal(l);
+    try {
+      const next = appendLayer(p, kind, options);
+      const l = next.layers.at(-1)!;
+      update(next);
+      select(l.id);
+      report("");
+      requestAnimationFrame(() => reveal(l));
+    } catch (e) {
+      report((e as Error).message);
+    }
   }
   function reveal(l: Layer) {
     const box = viewport.current,

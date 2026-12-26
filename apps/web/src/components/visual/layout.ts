@@ -160,3 +160,30 @@ export function boxDrag(
       : { ...l, x: l.x + dx, y: l.y + dy },
   );
 }
+
+export function appendLayer(
+  p: Page,
+  kind: Layer["kind"],
+  options: Partial<Layer> = {},
+) {
+  const flow =
+    p.vertical &&
+    (kind === "frame" || kind === "art") &&
+    options.y === undefined;
+  const room = flow ? { ...p, height: 40000 } : p;
+  const layer = newLayer(room, kind, options);
+  if (
+    flow &&
+    p.layers.some(
+      (l) =>
+        (l.kind === "frame" || l.kind === "art") &&
+        layer.y < l.y + l.h + p.gutter,
+    )
+  )
+    throw Error("Episode height limit reached. Start a new episode.");
+  return {
+    ...p,
+    height: Math.max(p.height, layer.y + layer.h),
+    layers: [...p.layers, layer],
+  };
+}
