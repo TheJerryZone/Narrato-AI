@@ -27224,7 +27224,7 @@
           },
           "text": {
             "type": "string",
-            "maxLength": 4000,
+            "maxLength": 6000,
             "title": "Text",
             "default": ""
           },

@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from pydantic import Field, StringConstraints, model_validator
 
-from app.stories.schemas import TextInput, Title
+from app.stories.schemas import Line, TextInput, Title
 
 Copy = Annotated[str, StringConstraints(max_length=4000)]
 Color = Annotated[str, StringConstraints(pattern="^#[0-9a-fA-F]{6}$")]
@@ -81,7 +81,7 @@ class ComicLayer(TextInput):
     kind: Literal["frame", "art", "speech", "thought", "caption", "effect", "narration"]
     panel_id: UUID | None = None
     asset_id: UUID | None = None
-    text: Copy = ""
+    text: Line = ""
     x: float = Field(ge=0, le=40000)
     y: float = Field(ge=0, le=40000)
     w: float = Field(ge=1, le=4096)

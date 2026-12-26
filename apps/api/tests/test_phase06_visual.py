@@ -371,3 +371,16 @@ def test_pending_panel_guard_and_rejection(client, production):
     assert client.get(path + "/frames/" + job["id"]).status_code == 404
     assert len(client.get(base + "/assets").json()) == 1
     assert save(client, path, {**b, "panels": []}, 2).is_success
+
+
+def test_full_script_dialogue_fits_lettering(client, production):
+    _, _, path, b = production
+    line = "台" * 6000
+    b["pages"] = [
+        dict(
+            title="Script",
+            layers=[dict(kind="speech", text=line, x=0, y=0, w=500, h=420)],
+        )
+    ]
+    assert save(client, path, b).is_success
+    assert client.get(path).json()["board"]["pages"][0]["layers"][0]["text"] == line
