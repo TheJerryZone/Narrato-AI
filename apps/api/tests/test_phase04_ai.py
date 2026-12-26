@@ -365,6 +365,7 @@ def test_image_generation_uses_approved_references_only(
     made = make_character(client, base, "Mira", appearance={"eyes": "Grey"})
     url = f"{base}/characters/{made['entity']['id']}"
     seen: list[list[ReferenceImage]] = []
+    prompts: list[str] = []
 
     class FakeImages:
         name = "fake"
@@ -377,12 +378,15 @@ def test_image_generation_uses_approved_references_only(
             if self.error:
                 raise self.error
             seen.append(references)
+            prompts.append(prompt)
             return GeneratedImage(png(), "image/png")
 
     provider = FakeImages()
     client.app.dependency_overrides[get_image_provider] = lambda: provider  # type: ignore[attr-defined]
     try:
-        first = client.post(f"{url}/images", json={"slot": "primary"})
+        first = client.post(
+            f"{url}/images", json={"slot": "primary", "instructions": "Keep the scar"}
+        )
         assert first.status_code == 201, first.text
         ref = first.json()
         assert ref["approved"] is False
@@ -394,6 +398,7 @@ def test_image_generation_uses_approved_references_only(
         )
         assert client.post(f"{url}/images", json=body).status_code == 201
         assert seen[-1][0].data == png()
+        assert "attached image 1: Keep the scar" in prompts[-1]
         provider.error = AIProviderError("ai_quota_exceeded", "No quota")
         refused = client.post(f"{url}/images", json={"slot": "face"})
         assert refused.json()["error"]["code"] == "ai_quota_exceeded"

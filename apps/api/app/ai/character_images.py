@@ -48,7 +48,7 @@ async def generate_reference(
     profile = await get_profile(session, character)
     chosen = list(
         await session.execute(
-            select(CharacterVisualReference.id, UniverseAsset)
+            select(CharacterVisualReference, UniverseAsset)
             .join(UniverseAsset, UniverseAsset.id == CharacterVisualReference.asset_id)
             .where(
                 CharacterVisualReference.id.in_(payload.reference_ids),
@@ -79,6 +79,11 @@ async def generate_reference(
         lines.append(
             "The attached images show this same person. Keep their identity: face, proportions, "
             "markings. Change only what the look or direction asks for."
+        )
+        lines.extend(
+            f"Instructions for attached image {n}: {reference.generation_instructions}"
+            for n, (reference, _) in enumerate(chosen, 1)
+            if reference.generation_instructions
         )
     if payload.instructions:
         lines.append(f"Direction: {payload.instructions}")
@@ -147,7 +152,7 @@ async def generate_reference(
             "asset_id": asset.id,
             "slot": payload.slot,
             "look_label": payload.look_label,
-            "generation_instructions": prompt[:4000],
+            "generation_instructions": payload.instructions,
             "generation_id": generation.id,
         },
         actor_user_id=actor_user_id,
