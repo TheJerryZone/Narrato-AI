@@ -200,18 +200,18 @@ async def create(d: Desk, start: s.ReelStart) -> s.ReelCard:
     return await snapshot(d, p, start.reel, "Opened animation")
 
 
-async def profiles(d: Desk) -> list[s.ProfileRead]:
+async def profiles(d: Desk) -> list[s.MotionProfileRead]:
     rows = await d.db.scalars(
         select(CharacterMotionProfile)
         .where(CharacterMotionProfile.universe_id == d.universe.id)
         .order_by(CharacterMotionProfile.created_at)
     )
-    return [s.ProfileRead.model_validate(r, from_attributes=True) for r in rows]
+    return [s.MotionProfileRead.model_validate(r, from_attributes=True) for r in rows]
 
 
 async def save_profile(
-    d: Desk, payload: s.ProfileInput, key: UUID | None = None
-) -> s.ProfileRead:
+    d: Desk, payload: s.MotionProfileInput, key: UUID | None = None
+) -> s.MotionProfileRead:
     d.require(P.CONTENT_EDIT)
     await cast(d, {payload.character_id})
     approved = {r.id for r in await visual.references(d, {payload.character_id})}
@@ -241,7 +241,7 @@ async def save_profile(
     row.model_sheet = data["model_sheet"]
     row.motions = data["motions"]
     await d.db.commit()
-    return s.ProfileRead.model_validate(row, from_attributes=True)
+    return s.MotionProfileRead.model_validate(row, from_attributes=True)
 
 
 async def studio(d: Desk, p: AnimationProject) -> s.MotionStudio:
@@ -275,11 +275,12 @@ async def studio(d: Desk, p: AnimationProject) -> s.MotionStudio:
         reel=await read(d, p),
         cuts=[s.ReelCut.model_validate(c, from_attributes=True) for c in cuts],
         generations=[
-            s.GenerationRead.model_validate(j, from_attributes=True) for j in jobs
+            s.MotionTakeRead.model_validate(j, from_attributes=True) for j in jobs
         ],
         renders=[s.RenderRead.model_validate(j, from_attributes=True) for j in renders],
         findings=[
-            s.FindingRead.model_validate(f, from_attributes=True) for f in findings
+            s.MotionFindingRead.model_validate(f, from_attributes=True)
+            for f in findings
         ],
         profiles=await profiles(d),
     )

@@ -3265,7 +3265,7 @@ export interface components {
         /** CharacterDossier */
         CharacterDossier: {
             entity: components["schemas"]["EntityRead"];
-            profile: components["schemas"]["app__characters__schemas__ProfileRead"];
+            profile: components["schemas"]["ProfileRead"];
             /** Ties */
             ties: components["schemas"]["RelationshipRead"][];
             /** Relations */
@@ -3913,6 +3913,39 @@ export interface components {
              */
             remedy: string;
         };
+        /** FindingRead */
+        FindingRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Area */
+            area: string;
+            severity: components["schemas"]["FindingSeverity"];
+            /** Summary */
+            summary: string;
+            /** Evidence */
+            evidence: {
+                [key: string]: unknown;
+            }[];
+            /** Explanations */
+            explanations: string[];
+            /** Correction */
+            correction: string | null;
+            /** Proposed Change */
+            proposed_change: {
+                [key: string]: unknown;
+            } | null;
+            status: components["schemas"]["FindingStatus"];
+            /** Resolution Note */
+            resolution_note: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** FindingResolve */
         FindingResolve: {
             status: components["schemas"]["FindingStatus"];
@@ -4079,9 +4112,49 @@ export interface components {
              */
             intensity: number;
         };
+        /** GenerationRead */
+        GenerationRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Universe Id
+             * Format: uuid
+             */
+            universe_id: string;
+            kind: components["schemas"]["AIGenerationKind"];
+            /** Instruction */
+            instruction: string | null;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            status: components["schemas"]["AIGenerationStatus"];
+            /** Validation Issues */
+            validation_issues: {
+                [key: string]: unknown;
+            }[];
+            /** Error Code */
+            error_code: string | null;
+            /** Input Tokens */
+            input_tokens: number | null;
+            /** Output Tokens */
+            output_tokens: number | null;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Requested By User Id */
+            requested_by_user_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** GenerationResponse */
         GenerationResponse: {
-            generation: components["schemas"]["app__schemas__architect__GenerationRead"];
+            generation: components["schemas"]["GenerationRead"];
             /** Suggestions */
             suggestions: components["schemas"]["SuggestionRead"][];
         };
@@ -4724,6 +4797,30 @@ export interface components {
             /** Target */
             target?: string | null;
         };
+        /** MotionFindingRead */
+        MotionFindingRead: {
+            /** Version */
+            version: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Shot Id */
+            shot_id: string | null;
+            /** Clip Id */
+            clip_id: string | null;
+            /** At Ms */
+            at_ms: number | null;
+            /** Evidence */
+            evidence: string;
+            /** Remedy */
+            remedy: string;
+            /** Origin */
+            origin: string;
+            /** Status */
+            status: string;
+        };
         /** MotionPreset */
         MotionPreset: {
             /**
@@ -4771,6 +4868,37 @@ export interface components {
             /** Keys */
             keys?: components["schemas"]["Keyframe"][];
         };
+        /** MotionProfileInput */
+        MotionProfileInput: {
+            /**
+             * Character Id
+             * Format: uuid
+             */
+            character_id: string;
+            /** Title */
+            title: string;
+            model_sheet?: components["schemas"]["ModelSheet"];
+            /** Motions */
+            motions?: components["schemas"]["MotionPreset"][];
+        };
+        /** MotionProfileRead */
+        MotionProfileRead: {
+            /**
+             * Character Id
+             * Format: uuid
+             */
+            character_id: string;
+            /** Title */
+            title: string;
+            model_sheet?: components["schemas"]["ModelSheet"];
+            /** Motions */
+            motions?: components["schemas"]["MotionPreset"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         /** MotionStudio */
         MotionStudio: {
             project: components["schemas"]["ReelCard"];
@@ -4778,18 +4906,57 @@ export interface components {
             /** Cuts */
             cuts: components["schemas"]["ReelCut"][];
             /** Generations */
-            generations: components["schemas"]["app__motion__schemas__GenerationRead"][];
+            generations: components["schemas"]["MotionTakeRead"][];
             /** Renders */
             renders: components["schemas"]["RenderRead"][];
             /** Findings */
-            findings: components["schemas"]["app__motion__schemas__FindingRead"][];
+            findings: components["schemas"]["MotionFindingRead"][];
             /** Profiles */
-            profiles: components["schemas"]["app__motion__schemas__ProfileRead"][];
+            profiles: components["schemas"]["MotionProfileRead"][];
+        };
+        /** MotionTakeRead */
+        MotionTakeRead: {
+            /** Version */
+            version: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Shot Id */
+            shot_id: string | null;
+            /** Status */
+            status: string;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Prompt */
+            prompt: string;
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** Attempts */
+            attempts: number;
+            /** Error */
+            error: string | null;
+            /** Cost */
+            cost: string | null;
+            /** Result Id */
+            result_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** MotionTools */
         MotionTools: {
             /** Styles */
-            styles: components["schemas"]["app__motion__schemas__StyleRead"][];
+            styles: components["schemas"]["StyleModeRead"][];
             /** Providers */
             providers: components["schemas"]["ProviderRead"][];
         };
@@ -5119,6 +5286,36 @@ export interface components {
             created_at: string;
             /** Author Id */
             author_id: string | null;
+        };
+        /** ProfileInput */
+        ProfileInput: {
+            /** Title */
+            title: string;
+            direction: components["schemas"]["ArtDirection"];
+        };
+        /** ProfileRead */
+        ProfileRead: {
+            /** @default {} */
+            identity: components["schemas"]["IdentitySection"];
+            /** @default {} */
+            personality: components["schemas"]["PersonalitySection"];
+            /** @default {} */
+            dimensions: components["schemas"]["DimensionsSection"];
+            /** @default {} */
+            psychology: components["schemas"]["PsychologySection"];
+            /** @default {} */
+            purpose: components["schemas"]["PurposeSection"];
+            /** @default {} */
+            appearance: components["schemas"]["AppearanceSection"];
+            /** @default {} */
+            voice: components["schemas"]["VoiceSection"];
+            /** Version */
+            version: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * ProfileUpdate
@@ -5623,7 +5820,7 @@ export interface components {
              */
             created_at: string;
             /** Findings */
-            findings: components["schemas"]["app__characters__schemas__FindingRead"][];
+            findings: components["schemas"]["FindingRead"][];
         };
         /** Revision */
         Revision: {
@@ -6217,6 +6414,40 @@ export interface components {
             history: components["schemas"]["Revision"][];
             /** Notes */
             notes: components["schemas"]["Annotation"][];
+        };
+        /** StyleModeRead */
+        StyleModeRead: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Medium */
+            medium: string;
+            /** Line */
+            line: string;
+            /** Color */
+            color: string;
+            /** Figures */
+            figures: string;
+            /** Backgrounds */
+            backgrounds: string;
+            /** Composition */
+            composition: string;
+            /** Motion */
+            motion: string;
+            /** Avoid */
+            avoid: string;
+        };
+        /** StyleRead */
+        StyleRead: {
+            /** Title */
+            title: string;
+            direction: components["schemas"]["ArtDirection"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** SuggestionApprove */
         SuggestionApprove: {
@@ -6958,7 +7189,7 @@ export interface components {
             /** Findings */
             findings: components["schemas"]["IssueRead"][];
             /** Profiles */
-            profiles: components["schemas"]["app__visual__schemas__StyleRead"][];
+            profiles: components["schemas"]["StyleRead"][];
             /** Approved Sections */
             approved_sections: (string | null)[];
             /** Image Model */
@@ -7048,237 +7279,6 @@ export interface components {
              * @default 0
              */
             start: number;
-        };
-        /** FindingRead */
-        app__characters__schemas__FindingRead: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Area */
-            area: string;
-            severity: components["schemas"]["FindingSeverity"];
-            /** Summary */
-            summary: string;
-            /** Evidence */
-            evidence: {
-                [key: string]: unknown;
-            }[];
-            /** Explanations */
-            explanations: string[];
-            /** Correction */
-            correction: string | null;
-            /** Proposed Change */
-            proposed_change: {
-                [key: string]: unknown;
-            } | null;
-            status: components["schemas"]["FindingStatus"];
-            /** Resolution Note */
-            resolution_note: string | null;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** ProfileRead */
-        app__characters__schemas__ProfileRead: {
-            /** @default {} */
-            identity: components["schemas"]["IdentitySection"];
-            /** @default {} */
-            personality: components["schemas"]["PersonalitySection"];
-            /** @default {} */
-            dimensions: components["schemas"]["DimensionsSection"];
-            /** @default {} */
-            psychology: components["schemas"]["PsychologySection"];
-            /** @default {} */
-            purpose: components["schemas"]["PurposeSection"];
-            /** @default {} */
-            appearance: components["schemas"]["AppearanceSection"];
-            /** @default {} */
-            voice: components["schemas"]["VoiceSection"];
-            /** Version */
-            version: number;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** FindingRead */
-        app__motion__schemas__FindingRead: {
-            /** Version */
-            version: number;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Shot Id */
-            shot_id: string | null;
-            /** Clip Id */
-            clip_id: string | null;
-            /** At Ms */
-            at_ms: number | null;
-            /** Evidence */
-            evidence: string;
-            /** Remedy */
-            remedy: string;
-            /** Origin */
-            origin: string;
-            /** Status */
-            status: string;
-        };
-        /** GenerationRead */
-        app__motion__schemas__GenerationRead: {
-            /** Version */
-            version: number;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Kind */
-            kind: string;
-            /** Shot Id */
-            shot_id: string | null;
-            /** Status */
-            status: string;
-            /** Provider */
-            provider: string;
-            /** Model */
-            model: string;
-            /** Prompt */
-            prompt: string;
-            /** Settings */
-            settings: {
-                [key: string]: unknown;
-            };
-            /** Attempts */
-            attempts: number;
-            /** Error */
-            error: string | null;
-            /** Cost */
-            cost: string | null;
-            /** Result Id */
-            result_id: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /** ProfileInput */
-        app__motion__schemas__ProfileInput: {
-            /**
-             * Character Id
-             * Format: uuid
-             */
-            character_id: string;
-            /** Title */
-            title: string;
-            model_sheet?: components["schemas"]["ModelSheet"];
-            /** Motions */
-            motions?: components["schemas"]["MotionPreset"][];
-        };
-        /** ProfileRead */
-        app__motion__schemas__ProfileRead: {
-            /**
-             * Character Id
-             * Format: uuid
-             */
-            character_id: string;
-            /** Title */
-            title: string;
-            model_sheet?: components["schemas"]["ModelSheet"];
-            /** Motions */
-            motions?: components["schemas"]["MotionPreset"][];
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-        };
-        /** StyleRead */
-        app__motion__schemas__StyleRead: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-            /** Medium */
-            medium: string;
-            /** Line */
-            line: string;
-            /** Color */
-            color: string;
-            /** Figures */
-            figures: string;
-            /** Backgrounds */
-            backgrounds: string;
-            /** Composition */
-            composition: string;
-            /** Motion */
-            motion: string;
-            /** Avoid */
-            avoid: string;
-        };
-        /** GenerationRead */
-        app__schemas__architect__GenerationRead: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Universe Id
-             * Format: uuid
-             */
-            universe_id: string;
-            kind: components["schemas"]["AIGenerationKind"];
-            /** Instruction */
-            instruction: string | null;
-            /** Provider */
-            provider: string;
-            /** Model */
-            model: string;
-            status: components["schemas"]["AIGenerationStatus"];
-            /** Validation Issues */
-            validation_issues: {
-                [key: string]: unknown;
-            }[];
-            /** Error Code */
-            error_code: string | null;
-            /** Input Tokens */
-            input_tokens: number | null;
-            /** Output Tokens */
-            output_tokens: number | null;
-            /** Latency Ms */
-            latency_ms: number | null;
-            /** Requested By User Id */
-            requested_by_user_id: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /** ProfileInput */
-        app__visual__schemas__ProfileInput: {
-            /** Title */
-            title: string;
-            direction: components["schemas"]["ArtDirection"];
-        };
-        /** StyleRead */
-        app__visual__schemas__StyleRead: {
-            /** Title */
-            title: string;
-            direction: components["schemas"]["ArtDirection"];
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
         };
     };
     responses: never;
@@ -17360,7 +17360,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__characters__schemas__ProfileRead"];
+                    "application/json": components["schemas"]["ProfileRead"];
                 };
             };
             /** @description Bad Request */
@@ -17623,7 +17623,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__characters__schemas__ProfileRead"];
+                    "application/json": components["schemas"]["ProfileRead"];
                 };
             };
             /** @description Bad Request */
@@ -21776,7 +21776,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__characters__schemas__FindingRead"];
+                    "application/json": components["schemas"]["FindingRead"];
                 };
             };
             /** @description Bad Request */
@@ -23241,7 +23241,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__schemas__architect__GenerationRead"][];
+                    "application/json": components["schemas"]["GenerationRead"][];
                 };
             };
             /** @description Bad Request */
@@ -25496,7 +25496,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__visual__schemas__ProfileInput"];
+                "application/json": components["schemas"]["ProfileInput"];
             };
         };
         responses: {
@@ -25506,7 +25506,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__visual__schemas__StyleRead"];
+                    "application/json": components["schemas"]["StyleRead"];
                 };
             };
             /** @description Bad Request */
@@ -26966,7 +26966,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__motion__schemas__ProfileRead"][];
+                    "application/json": components["schemas"]["MotionProfileRead"][];
                 };
             };
             /** @description Bad Request */
@@ -27090,7 +27090,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__motion__schemas__ProfileInput"];
+                "application/json": components["schemas"]["MotionProfileInput"];
             };
         };
         responses: {
@@ -27100,7 +27100,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__motion__schemas__ProfileRead"];
+                    "application/json": components["schemas"]["MotionProfileRead"];
                 };
             };
             /** @description Bad Request */
@@ -27225,7 +27225,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__motion__schemas__ProfileInput"];
+                "application/json": components["schemas"]["MotionProfileInput"];
             };
         };
         responses: {
@@ -27235,7 +27235,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__motion__schemas__ProfileRead"];
+                    "application/json": components["schemas"]["MotionProfileRead"];
                 };
             };
             /** @description Bad Request */
@@ -28299,7 +28299,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__motion__schemas__GenerationRead"];
+                    "application/json": components["schemas"]["MotionTakeRead"];
                 };
             };
             /** @description Bad Request */

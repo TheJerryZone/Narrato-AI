@@ -51,21 +51,21 @@ async def start_reel(payload: s.ReelStart, d: Desk = Depends(access)) -> s.ReelC
 
 
 @router.get("/profiles")
-async def motion_profiles(d: Desk = Depends(access)) -> list[s.ProfileRead]:
+async def motion_profiles(d: Desk = Depends(access)) -> list[s.MotionProfileRead]:
     return await svc.profiles(d)
 
 
 @router.post("/profiles", status_code=201)
 async def create_motion_profile(
-    payload: s.ProfileInput, d: Desk = Depends(access)
-) -> s.ProfileRead:
+    payload: s.MotionProfileInput, d: Desk = Depends(access)
+) -> s.MotionProfileRead:
     return await svc.save_profile(d, payload)
 
 
 @router.put("/profiles/{key}")
 async def update_motion_profile(
-    key: UUID, payload: s.ProfileInput, d: Desk = Depends(access)
-) -> s.ProfileRead:
+    key: UUID, payload: s.MotionProfileInput, d: Desk = Depends(access)
+) -> s.MotionProfileRead:
     return await svc.save_profile(d, payload, key)
 
 
@@ -94,7 +94,7 @@ async def motion_tools(
 
     ffmpeg = shutil.which("ffmpeg")
     return s.MotionTools(
-        styles=[s.StyleRead(key=k, **asdict(m)) for k, m in MODES.items()],
+        styles=[s.StyleModeRead(key=k, **asdict(m)) for k, m in MODES.items()],
         providers=[
             entry(
                 "image",
@@ -173,7 +173,7 @@ async def draft_brief(
 @router.post("/{pid}/generations", status_code=202)
 async def start_generation(
     pid: UUID, payload: s.GenerationInput, request: Request, d: Desk = Depends(access)
-) -> s.GenerationRead:
+) -> s.MotionTakeRead:
     d.require(P.CONTENT_EDIT)
     state = request.app.state
     provider = state.video_provider if payload.kind == "video" else state.image_provider
@@ -187,7 +187,7 @@ async def start_generation(
     d.db.add(job)
     await d.db.commit()
     state.motion_signals["generate"].set()
-    return s.GenerationRead.model_validate(job, from_attributes=True)
+    return s.MotionTakeRead.model_validate(job, from_attributes=True)
 
 
 @router.get("/{pid}/generations/{key}")

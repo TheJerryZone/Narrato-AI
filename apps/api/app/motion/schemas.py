@@ -170,7 +170,7 @@ class ReelCut(Expected):
     created_at: datetime
 
 
-class GenerationRead(Expected):
+class MotionTakeRead(Expected):
     id: UUID
     kind: str
     shot_id: UUID | None
@@ -197,7 +197,7 @@ class RenderRead(Expected):
     created_at: datetime
 
 
-class FindingRead(Expected):
+class MotionFindingRead(Expected):
     id: UUID
     shot_id: UUID | None
     clip_id: UUID | None
@@ -267,14 +267,14 @@ class MotionPreset(TextInput):
     keys: list[Keyframe] = Field(default_factory=list, max_length=120)
 
 
-class ProfileInput(TextInput):
+class MotionProfileInput(TextInput):
     character_id: UUID
     title: Title
     model_sheet: ModelSheet = Field(default_factory=ModelSheet)
     motions: list[MotionPreset] = Field(default_factory=list, max_length=60)
 
 
-class ProfileRead(ProfileInput):
+class MotionProfileRead(MotionProfileInput):
     id: UUID
 
 
@@ -282,10 +282,10 @@ class MotionStudio(TextInput):
     project: ReelCard
     reel: Reel
     cuts: list[ReelCut]
-    generations: list[GenerationRead]
+    generations: list[MotionTakeRead]
     renders: list[RenderRead]
-    findings: list[FindingRead]
-    profiles: list[ProfileRead]
+    findings: list[MotionFindingRead]
+    profiles: list[MotionProfileRead]
 
 
 class GenerationInput(Expected):
@@ -321,7 +321,7 @@ class RenderInput(Expected):
     end: Ms | None = Field(default=None, ge=40, le=600000)
 
 
-class StyleRead(TextInput):
+class StyleModeRead(TextInput):
     key: str
     label: str
     medium: str
@@ -344,7 +344,7 @@ class ProviderRead(TextInput):
 
 
 class MotionTools(TextInput):
-    styles: list[StyleRead]
+    styles: list[StyleModeRead]
     providers: list[ProviderRead]
 
 
