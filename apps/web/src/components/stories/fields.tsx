@@ -204,7 +204,7 @@ export function Brief(props: FormProps & { step?: number }) {
                 }
               />
             </label>
-            {world.relations.length > 0 && (
+            {(world.relations.length > 0 || s.relationship_id) && (
               <label>
                 Starting relationship
                 <select
@@ -220,6 +220,14 @@ export function Brief(props: FormProps & { step?: number }) {
                   }
                 >
                   <option value="">None</option>
+                  {s.relationship_id &&
+                    !world.relations.some(
+                      (x) => x.id === s.relationship_id,
+                    ) && (
+                      <option disabled value={s.relationship_id}>
+                        Unavailable — choose None or a replacement
+                      </option>
+                    )}
                   {world.relations.map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.name}
