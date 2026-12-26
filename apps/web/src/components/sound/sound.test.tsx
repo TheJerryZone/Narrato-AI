@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { addClip, clip, total, type World } from "../motion/reel";
+import { addClip, clip, shot, split, total, type World } from "../motion/reel";
 import { loop, onTimeline, placeLine, toReel, type Line, type Studio, type Take } from "./mix";
 import { SoundStudio } from "./studio";
 
@@ -61,6 +61,17 @@ describe("mix", () => {
     expect(onTimeline(r, "l1")).toMatchObject({ start: 0, length: 900, asset_id: "asset-t2" });
     expect(onTimeline(r, "l2")!.start).toBe(1800);
     expect(placeLine(r, newer)).toBe(r);
+  });
+  it("replaces every piece of a split line", () => {
+    let r = placeLine(toReel({ tracks: [] }), line());
+    r = split(r, onTimeline(r, "l1")!.id, 700);
+    expect(r.tracks[0].clips).toHaveLength(2);
+    r = placeLine(r, line({ recording_id: "t2", recordings: [take("t2"), take("t1")] }));
+    expect(r.tracks[0].clips.map((c) => c.asset_id)).toEqual(["asset-t2"]);
+  });
+  it("keeps the planned shots when only sound is on the timeline", () => {
+    const r = { ...placeLine(toReel({ tracks: [] }), line()), shots: [shot("A")] };
+    expect(total(r)).toBe(3000);
   });
   it("skips lines without an approved recording", () => {
     const r = toReel({ tracks: [] });
@@ -192,6 +203,12 @@ describe("SoundStudio", () => {
     await waitFor(() =>
       expect(calls[0]).toMatchObject({ method: "PUT", body: { text: "Really?", revision: 1 } }),
     );
+  });
+  it("leaves lines with unsaved wording out of a bulk recording", async () => {
+    open(studio({ lines: [line({ recording_id: null, recordings: [] })] }));
+    expect(await screen.findByRole("button", { name: "Record 1 remaining" })).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Line"), { target: { value: "Really?" } });
+    expect(screen.getByRole("button", { name: "Record 0 remaining" })).toBeDisabled();
   });
   it("says what is missing when no voice provider is set up", async () => {
     open(

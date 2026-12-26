@@ -51,7 +51,8 @@ export const working = (r: Take) => ["queued", "running"].includes(r.status);
 export const onTimeline = (r: Reel, line: string) =>
   r.tracks
     .flatMap((t) => t.clips as SoundClip[])
-    .find((c) => c.line_id === line);
+    .filter((c) => c.line_id === line)
+    .sort((a, b) => a.start - b.start)[0];
 
 /** Add a line after the last one, or swap its clip to the approved take. */
 export function placeLine(r: Reel, l: Line): Reel {
@@ -65,8 +66,19 @@ export function placeLine(r: Reel, l: Line): Reel {
     text: take.text,
     character_id: take.character_id,
   };
-  if (held)
-    return editClip(r, held.id, { ...fresh, offset: 0, fade_in: 0, fade_out: 0 });
+  if (held) {
+    // A split line has several clips; the new take replaces them all.
+    const rest = r.tracks.map((t) => ({
+      ...t,
+      clips: t.clips.filter((c) => c.id === held.id || (c as SoundClip).line_id !== l.id),
+    }));
+    return editClip({ ...r, tracks: rest }, held.id, {
+      ...fresh,
+      offset: 0,
+      fade_in: 0,
+      fade_out: 0,
+    });
+  }
   const spoken = r.tracks
     .filter((t) => t.kind === "dialogue")
     .flatMap((t) => t.clips.map((c) => c.start + c.length));

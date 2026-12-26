@@ -159,6 +159,7 @@ export function SoundStudio({
     edit,
     upload,
     dirty,
+    drafts,
     studio,
     reel,
     assets,

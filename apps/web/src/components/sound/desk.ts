@@ -17,6 +17,8 @@ export type Desk = {
   edit: boolean;
   upload: boolean;
   dirty: boolean;
+  /** Lines with edits that are not saved yet. */
+  drafts: string[];
   studio: Studio;
   reel: Reel;
   assets: Asset[];

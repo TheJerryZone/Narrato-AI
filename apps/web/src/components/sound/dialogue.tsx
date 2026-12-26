@@ -21,6 +21,7 @@ export function Dialogue({ d }: { d: Desk }) {
   const waiting = lines.filter(
     (l) =>
       voiced(l) &&
+      !d.drafts.includes(l.id) &&
       !l.recordings.some((r) => working(r) || ["pending", "approved"].includes(r.status)),
   );
   const ready = lines.filter((l) => {
