@@ -2,6 +2,7 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import { it, expect, vi, describe, afterEach } from "vitest";
 import {
   activeLook,
+  restorePart,
   board,
   move,
   panel,
@@ -245,4 +246,37 @@ it("guards same-document Back when a local draft is open", () => {
   });
   expect(navigation.dispatchEvent(back)).toBe(false);
   expect(screen.getByLabelText("Panel title")).toHaveValue("Not saved");
+});
+
+it("restores a sheet with missing panel, scene and appearance dependencies", () => {
+  const old = board(),
+    sc = scene(),
+    shot = panel(sc.id),
+    page = newPage(false, 0);
+  const look = {
+    id: uid(),
+    character_id: "a",
+    label: "Normal",
+    references: [],
+    rules: "",
+  };
+  shot.cast.push({
+    character_id: "a",
+    look_id: look.id,
+    position: "",
+    costume: "",
+    gesture: "",
+    expression: "",
+  });
+  page.layers.push(newLayer(page, "frame", { panel_id: shot.id }));
+  old.pages = [page];
+  old.panels = [shot];
+  old.scenes = [sc];
+  old.looks = [look];
+  expect(restorePart(board(), old, page)).toMatchObject({
+    pages: [page],
+    panels: [shot],
+    scenes: [sc],
+    looks: [look],
+  });
 });

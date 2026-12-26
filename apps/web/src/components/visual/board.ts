@@ -171,3 +171,59 @@ export function activeLook(
       : undefined) ?? options.find((r) => r.start == null && r.end == null)
   );
 }
+
+export function restorePart(
+  b: Board,
+  old: Board,
+  part: Panel | Page,
+): Partial<Board> {
+  const page = "layers" in part ? part : null;
+  const needs = new Set(page?.layers.map((l) => l.panel_id));
+  const incoming =
+    "layers" in part
+      ? old.panels.filter(
+          (x) => needs.has(x.id) && !b.panels.some((p) => p.id === x.id),
+        )
+      : [part];
+  const scenes = old.scenes.filter(
+    (sc) =>
+      incoming.some((x) => x.scene_id === sc.id) &&
+      !b.scenes.some((x) => x.id === sc.id),
+  );
+  const needed = new Set(incoming.flatMap((x) => x.cast.map((c) => c.look_id)));
+  const looks = [...b.looks];
+  for (const look of old.looks) {
+    if (!needed.has(look.id) || looks.some((x) => x.id === look.id)) continue;
+    const timeless = look.start == null && look.end == null;
+    const overlaps = looks.some(
+      (x) =>
+        x.character_id === look.character_id &&
+        timeless === (x.start == null && x.end == null) &&
+        (x.start ?? -Infinity) <= (look.end ?? Infinity) &&
+        (x.end ?? Infinity) >= (look.start ?? -Infinity),
+    );
+    if (overlaps)
+      throw Error(
+        `Restore or adjust the conflicting appearance before restoring ${look.label}.`,
+      );
+    looks.push(look);
+  }
+  const ids = new Set(incoming.map((p) => p.id));
+  const panels = b.panels.map((x) =>
+    ids.has(x.id) ? incoming.find((p) => p.id === x.id)! : x,
+  );
+  for (const shot of incoming)
+    if (!b.panels.some((p) => p.id === shot.id)) panels.push(shot);
+  return {
+    panels,
+    scenes: [...b.scenes, ...scenes],
+    looks,
+    ...(page
+      ? {
+          pages: b.pages.some((x) => x.id === page.id)
+            ? replace(b.pages, page)
+            : [...b.pages, page],
+        }
+      : {}),
+  };
+}

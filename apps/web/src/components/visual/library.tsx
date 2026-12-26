@@ -7,6 +7,7 @@ import {
   locations,
   uid,
   replace,
+  restorePart,
   type Desk,
   type Schema,
   type Look,
@@ -557,15 +558,12 @@ export function History({
                   <p>{p.dialogue}</p>
                   <button
                     onClick={() => {
-                      const sc = older.scenes.find((i) => i.id === p.scene_id)!;
-                      d.change({
-                        scenes: b.scenes.some((x) => x.id === p.scene_id)
-                          ? b.scenes
-                          : [...b.scenes, sc],
-                        panels: b.panels.some((x) => x.id === p.id)
-                          ? replace(b.panels, p)
-                          : [...b.panels, p],
-                      });
+                      try {
+                        d.change(restorePart(b, older, p));
+                      } catch (e) {
+                        alert((e as Error).message);
+                        return;
+                      }
                       d.pick(p.id);
                       d.go("story");
                     }}
@@ -578,11 +576,12 @@ export function History({
                 <button
                   key={p.id}
                   onClick={() => {
-                    d.change({
-                      pages: b.pages.some((x) => x.id === p.id)
-                        ? replace(b.pages, p)
-                        : [...b.pages, p],
-                    });
+                    try {
+                      d.change(restorePart(b, older, p));
+                    } catch (e) {
+                      alert((e as Error).message);
+                      return;
+                    }
                     d.choose(p.id);
                     d.go(p.vertical ? "strip" : "canvas");
                   }}
