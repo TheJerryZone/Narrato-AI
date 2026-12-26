@@ -44,7 +44,8 @@ class VideoReader:
         )  # fmt: skip
 
     def at(self, ms: int) -> Image.Image | None:
-        target = ms * self.fps // 1000
+        # Timestamps are already floored to whole milliseconds.
+        target = ((ms + 1) * self.fps - 1) // 1000
         assert self.process.stdout
         while self.index < target:
             data = self.process.stdout.read(self.size[0] * self.size[1] * 4)
@@ -62,7 +63,7 @@ class VideoReader:
 
 
 def output_size(reel: Reel, height: int) -> tuple[int, int]:
-    ratio = min(1, height / min(reel.width, reel.height))
+    ratio = height / min(reel.width, reel.height)
     return int(reel.width * ratio) // 2 * 2, int(reel.height * ratio) // 2 * 2
 
 

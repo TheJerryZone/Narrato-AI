@@ -14,7 +14,8 @@ from app.ai.types import AIProviderError
 from app.ai.video import GeminiVideoProvider, GeneratedVideo, VideoRequest
 from app.motion.compose import frame
 from app.motion.jobs import generate_one, render_one
-from app.motion.schemas import Reel
+from app.motion.render import VideoReader, output_size
+from app.motion.schemas import Clip, Reel
 from tests.test_phase04_characters import make_character, make_universe, set_role
 from tests.test_phase06_visual import upload
 
@@ -307,3 +308,29 @@ def test_cutout_moves_only_the_lifted_region():
     assert still.getpixel((300, 100)) < 20 and still.getpixel((10, 10)) < 20
     assert moved.getpixel((200, 100)) < 20 and moved.getpixel((225, 100)) > 200
     assert draw(rotation=90).getpixel((300, 125)) > 200
+
+
+@pytest.mark.parametrize("fps", [12, 24, 25, 30])
+def test_video_frames_play_once_in_order(tmp_path, fps):
+    path = tmp_path / "v.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i"]
+        + [f"testsrc=size=64x64:rate={fps}:duration=2", str(path)],
+        check=True,
+    )
+    clip = Clip(title="V", asset_id=uuid4(), start=0, length=2000)
+    reader = VideoReader(path, clip, fps, (64, 64))
+    try:
+        seen = []
+        for i in range(fps):
+            reader.at(i * 1000 // fps)
+            seen.append(reader.index)
+    finally:
+        reader.close()
+    assert seen == list(range(fps))
+
+
+def test_output_uses_the_requested_height():
+    reel = Reel(title="A", technique="B")
+    assert output_size(reel, 1080) == (1920, 1080)
+    assert output_size(reel, 360) == (640, 360)
