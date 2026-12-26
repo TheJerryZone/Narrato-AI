@@ -309,3 +309,22 @@ def test_writing_quota(client, book, scripted, monkeypatch, blocked):
     assert response.status_code == 429
     assert response.headers["retry-after"] == "37"
     assert hit.await_count == blocked
+
+
+def test_single_restore_after_location_deleted(client, book):
+    _, url, doc = book
+    scene = doc["items"][-1]
+    assert change(client, url, doc, "save", item={**scene, "locations": []}).is_success
+    base = url.split("/stories/")[0]
+    assert client.delete(base + "/entities/" + scene["locations"][0]).is_success
+    current = client.get(url).json()
+    assert not change(client, url, current, "save", item=scene).is_success
+    assert change(
+        client,
+        url,
+        current,
+        "restore",
+        source_id=doc["head"]["id"],
+        item_id=scene["id"],
+    ).is_success
+    assert client.get(url).json()["items"][-1] == scene

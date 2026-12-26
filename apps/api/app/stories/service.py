@@ -431,9 +431,15 @@ class Desk:
             if a == "restore" and source.branch_id != b.id:
                 raise invalid("Use merge for other branches")
             if c.item_id:
-                changes = [i for i in other if i.id == c.item_id]
-                if not changes:
+                selected = next((i for i in other if i.id == c.item_id), None)
+                if not selected:
                     raise NotFoundError()
+                if a == "restore":
+                    items = replace(items, [selected])
+                    touched = [selected.id]
+                    previous[selected.id] = source.manifest[other.index(selected)]
+                else:
+                    changes = [selected]
             elif a == "restore":
                 touched = list(set(ids) | {i.id for i in other})
                 previous = {
