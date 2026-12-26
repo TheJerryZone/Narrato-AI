@@ -30,7 +30,6 @@ class AudioProject(Attributed, Base):
         ForeignKey("animation_projects.id", ondelete="SET NULL")
     )
     # Tracks this project added to the animation, so sending again replaces them.
-    animation_tracks: Mapped[list[str]] = mapped_column(JSONB, default=list)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

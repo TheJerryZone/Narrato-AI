@@ -364,6 +364,11 @@ def test_attach_replaces_only_its_own_tracks(client, sound):
     assert attach(1, animation_id=other).status_code == 200
     assert attach(3).status_code == 200
     assert len(client.get(url).json()["reel"]["tracks"]) == 2
+    assert attach(2, animation_id=other).status_code == 200
+    swapped = client.post(path + "/cuts", json=dict(version=2, mix=mix_of(asset)))
+    assert swapped.status_code == 200
+    assert attach(4, version=3).status_code == 200
+    assert len(client.get(url).json()["reel"]["tracks"]) == 2
 
 
 def test_isolation_and_roles(client, sound, tenant_factory):
@@ -394,6 +399,44 @@ def test_extraction_leaves_unknown_speakers_open():
         ("Guard", None, False),
         ("Mira Vale", mira, False),
         ("Narrator", None, True),
+    ]
+
+
+def test_prose_follows_the_attribution():
+    mira, sol, rhea = uuid4(), uuid4(), uuid4()
+    cast = Cast({mira: "Mira", sol: "Sol"})
+    wide = Cast({mira: "Mira", sol: "Sol", rhea: "Rhea"})
+
+    def who(text):
+        return [x.character_id for x in extract(text, cast, wide) if not x.narrator]
+
+    assert who("Mira said, “Come back.” Sol turned away.") == [mira]
+    assert who("When Sol left, Mira said to him, “Wait.”") == [mira]
+    assert who("“I will,” said Sol. “Mira, look at me.”") == [sol, sol]
+    assert who("“Stop,” Rhea said. Sol turned.") == [rhea]
+    assert who("“Mira, stop!” The lamp fell.") == [None]
+
+
+def test_import_keeps_repeats_and_appends_after_gaps(client, sound):
+    base, scene = sound["base"], str(uuid4())
+    items = [
+        dict(kind="brief", title="Echo", settings={}),
+        dict(kind="scene", title="Echo", id=scene, dialogue="Mira: No.\nSol: No."),
+    ]
+    story = client.post(base + "/stories", json={"items": items}).json()["id"]
+    made = client.post(
+        base + "/sound", json=dict(title="Echo", story_id=story, section_id=scene)
+    )
+    s = {"path": f"{base}/sound/{made.json()['id']}"}
+    lines = studio(client, s)["lines"]
+    assert [x["speaker"] for x in lines] == ["Mira", "Sol"]
+    again = client.post(s["path"] + "/import", json={"section_id": scene})
+    assert again.json() == 0
+    client.delete(f"{s['path']}/lines/{lines[0]['id']}")
+    added = client.post(s["path"] + "/lines", json=dict(narrator=True, text="End."))
+    assert [x["id"] for x in studio(client, s)["lines"]] == [
+        lines[1]["id"],
+        added.json(),
     ]
 
 

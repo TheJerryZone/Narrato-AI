@@ -2,11 +2,13 @@
 
 import asyncio
 import hashlib
+from collections import Counter
+from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4, uuid5
 
-from sqlalchemy import delete, func, select
-from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy import cast, delete, func, select
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH, distinct_on
 
 from app.ai.speech import SpeechProvider
 from app.authz.catalog import PermissionKey as P
@@ -135,7 +137,9 @@ async def bring(d: Desk, p: AudioProject, section_id: UUID, narration: bool) -> 
     )
     everyone = {key: name for key, name in rows.all()}
     held = await lines(d, p, lock=True)
-    seen = {(x.section_id, x.text) for x in held}
+    # Counted, so a line spoken twice in a scene is imported twice.
+    known = Counter((x.section_id, x.text) for x in held)
+    end = max((x.position for x in held), default=-1) + 1
     fresh: list[DialogueLine] = []
     for x in sections:
         if x.id not in wanted or x.kind not in ("chapter", "scene"):
@@ -143,18 +147,20 @@ async def bring(d: Desk, p: AudioProject, section_id: UUID, narration: bool) -> 
         # Prefer the scene's own cast, so shared surnames resolve correctly.
         local = {k: n for k, n in everyone.items() if k in x.characters}
         near, wide = Cast(local), Cast(everyone)
-        for found in [*extract(x.body, near), *extract(x.dialogue, near)]:
+        for found in [*extract(x.body, near, wide), *extract(x.dialogue, near, wide)]:
             key = found.character_id or (
                 None if found.narrator else wide.match(found.speaker)
             )
-            if (found.narrator and not narration) or (x.id, found.text) in seen:
+            if found.narrator and not narration:
                 continue
-            seen.add((x.id, found.text))
+            if known[(x.id, found.text)]:
+                known[(x.id, found.text)] -= 1
+                continue
             fresh.append(
                 DialogueLine(
                     project_id=p.id,
                     author_id=d.actor,
-                    position=len(held) + len(fresh),
+                    position=end + len(fresh),
                     section_id=x.id,
                     speaker=(everyone[key] if key else found.speaker)[:160],
                     narrator=found.narrator,
@@ -232,13 +238,14 @@ async def write(
             )
         row.revision += 1
     else:
-        count = await d.db.scalar(
-            select(func.count()).where(DialogueLine.project_id == p.id)
-        )
-        if (count or 0) >= MAX_LINES:
+        held = await lines(d, p)
+        if len(held) >= MAX_LINES:
             raise invalid(f"A sound project holds up to {MAX_LINES} lines")
         row = DialogueLine(
-            project_id=p.id, author_id=d.actor, position=count or 0, revision=1
+            project_id=p.id,
+            author_id=d.actor,
+            position=held[-1].position + 1 if held else 0,
+            revision=1,
         )
         d.db.add(row)
     for field in ("speaker", "narrator", "character_id", "text", "delivery"):
@@ -543,7 +550,17 @@ async def attach(d: Desk, p: AudioProject, r: s.Attach) -> s.Attached:
             raise invalid("Choose a shot from this animation")
         at = 0
     # Sending to another animation leaves the earlier one as it was.
-    own = {*p.animation_tracks, *(str(uuid5(p.id, str(t.id))) for t in mix.tracks)}
+    # Every track this project ever saved, so one removed since is replaced too.
+    saved: Iterable[str] = await d.db.scalars(
+        select(
+            func.jsonb_path_query(
+                AudioTimeline.mix, cast("$.tracks[*].id", JSONPATH), type_=JSONB
+            )
+        )
+        .where(AudioTimeline.project_id == p.id)
+        .distinct()
+    )
+    own = {str(uuid5(p.id, str(key))) for key in saved}
     keep = [t for t in reel.tracks if str(t.id) not in own]
     sent = []
     for t in mix.tracks:
@@ -575,7 +592,6 @@ async def attach(d: Desk, p: AudioProject, r: s.Attach) -> s.Attached:
         reel.model_dump() | {"tracks": [t.model_dump() for t in [*keep, *sent]]}
     )
     p.animation_id = a.id
-    p.animation_tracks = [str(t.id) for t in sent]
     card = await motion.snapshot(d, a, reel, f"Audio from {p.title}"[:120])
     return s.Attached(
         animation_id=a.id,

@@ -82,9 +82,6 @@ def upgrade() -> None:
         sa.Column("source_id", sa.Uuid(), nullable=True),
         sa.Column("section_id", sa.Uuid(), nullable=True),
         sa.Column("animation_id", sa.Uuid(), nullable=True),
-        sa.Column(
-            "animation_tracks", postgresql.JSONB(astext_type=sa.Text()), nullable=False
-        ),
         sa.Column("archived_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("author_id", sa.Uuid(), nullable=True),
         sa.Column(
