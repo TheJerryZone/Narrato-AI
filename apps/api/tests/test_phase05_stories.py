@@ -291,3 +291,21 @@ def test_order_and_chronology(client, book):
     }
     now = save(item={**newer, "intentional": "Deliberate echo"})
     assert write(client, url, now, "guardian").json()["text"].startswith("0 findings")
+
+
+@pytest.mark.parametrize("blocked", [1, 2])
+def test_writing_quota(client, book, scripted, monkeypatch, blocked):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    _, url, doc = book
+    hit = AsyncMock(
+        side_effect=[
+            SimpleNamespace(allowed=n != blocked, retry_after_s=37) for n in (1, 2)
+        ]
+    )
+    monkeypatch.setattr(client.app.state, "rate_limiter", SimpleNamespace(hit=hit))
+    response = write(client, url, doc, "dialogue")
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "37"
+    assert hit.await_count == blocked

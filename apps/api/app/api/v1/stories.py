@@ -1,11 +1,12 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.factory import get_optional_ai_provider
 from app.ai.provider import LLMProvider
+from app.api.v1.ai import enforce_ai_limits
 from app.auth.dependencies import get_principal
 from app.auth.principal import Principal
 from app.authz.catalog import PermissionKey
@@ -78,9 +79,13 @@ async def change_story(
 
 @router.post("/{story_id}/writing")
 async def story_writing(
+    request: Request,
     story_id: UUID,
     payload: s.WritingRequest,
     d: Desk = Depends(scope),
     provider: LLMProvider | None = Depends(get_optional_ai_provider),
 ) -> s.Answer:
+    if provider:
+        d.require(PermissionKey.CONTENT_EDIT, PermissionKey.CONTENT_REVIEW)
+        await enforce_ai_limits(request, d.actor, d.universe.organization_id)
     return await write(d, story_id, payload, provider)
