@@ -296,6 +296,7 @@ async def library(r: Reader = Depends(member)) -> s.Library:
                 chapter=title,
                 position=x.position,
                 completed=x.completed,
+                bookmark_id=None,
                 at=x.updated_at,
             )
             for x, title, p in seen
@@ -610,6 +611,7 @@ async def comments(
             name=name or "Reader",
             body=c.body,
             mine=bool(r.who and c.user_id == r.id),
+            hidden=False,
             created_at=c.created_at,
         )
         for c, name in rows.all()

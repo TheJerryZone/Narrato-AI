@@ -484,7 +484,7 @@ async def overview(
     profile = await db.get(CreatorProfile, oid)
     return s.Overview(
         publications=await svc.cards(db, list(rows)),
-        profile=s.ProfileInput.model_validate(profile, from_attributes=True)
+        profile=s.CreatorInput.model_validate(profile, from_attributes=True)
         if profile
         else None,
         followers=await follower_count(db, oid),
@@ -500,7 +500,7 @@ async def overview(
 
 @studio_router.put("/profile", status_code=204)
 async def save_profile(
-    payload: s.ProfileInput,
+    payload: s.CreatorInput,
     a: OrganizationAccess = Depends(studio),
     db: AsyncSession = Depends(get_db_session),
 ) -> None:
@@ -535,7 +535,7 @@ def comment_read(c: Comment, name: str | None, mine: bool = False) -> s.CommentR
 @studio_router.get("/reports")
 async def reports(
     a: OrganizationAccess = Depends(studio), db: AsyncSession = Depends(get_db_session)
-) -> list[s.ReportRead]:
+) -> list[s.ReaderReport]:
     require(a, P.CONTENT_REVIEW)
     rows = await db.execute(
         select(ContentReport, Publication.title, Comment, ReaderProfile.name)
@@ -550,7 +550,7 @@ async def reports(
         .limit(200)
     )
     return [
-        s.ReportRead(
+        s.ReaderReport(
             id=r.id,
             publication=title,
             reason=r.reason,

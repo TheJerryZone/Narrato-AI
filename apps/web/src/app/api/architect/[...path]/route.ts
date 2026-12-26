@@ -54,7 +54,8 @@ async function readBoundedBody(
 }
 
 function buildTargetUrl(segments: string[], search: string): string | null {
-  if (segments.length === 0 || !ALLOWED_PREFIXES.has(segments[0])) {
+  const publishing = segments[0] === "organizations" && segments[2] === "publishing";
+  if (!publishing && !ALLOWED_PREFIXES.has(segments[0] ?? "")) {
     return null;
   }
   for (const segment of segments) {

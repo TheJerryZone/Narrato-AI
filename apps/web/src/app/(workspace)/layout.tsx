@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -49,7 +50,7 @@ export default async function WorkspaceLayout({
 
   if (context.status === "no_workspace") {
     return (
-      <main className="page-shell flex min-h-screen items-center justify-center">
+      <main className="page-shell flex min-h-screen flex-col items-center justify-center gap-6">
         <EmptyState
           eyebrow="New studio"
           title="You are not part of a studio yet"
@@ -57,6 +58,9 @@ export default async function WorkspaceLayout({
           href="/organization/new"
           actionLabel="Create a studio"
         />
+        <Link href="/library" className="text-sm underline">
+          Go to your library
+        </Link>
       </main>
     );
   }

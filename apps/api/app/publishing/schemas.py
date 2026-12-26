@@ -32,7 +32,7 @@ class Link(TextInput):
     url: str = Field(max_length=400, pattern=r"^https?://[^\s<>\"]+$")
 
 
-class ProfileInput(TextInput):
+class CreatorInput(TextInput):
     handle: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{2,38}[a-z0-9]$")
     name: Name
     bio: str = Field(default="", max_length=2000)
@@ -115,7 +115,7 @@ class ChapterRelease(TextInput):
     replace: bool = False
 
 
-class VersionRead(TextInput):
+class ReleaseVersion(TextInput):
     id: UUID
     version: int
     status: str
@@ -138,7 +138,7 @@ class ChapterRead(ChapterInput):
     release_at: datetime | None
     access: Access
     live_id: UUID | None
-    versions: list[VersionRead]
+    versions: list[ReleaseVersion]
 
 
 class Invite(TextInput):
@@ -189,7 +189,7 @@ class AudioSource(TextInput):
 
 class Overview(TextInput):
     publications: list[PublicationCard]
-    profile: ProfileInput | None
+    profile: CreatorInput | None
     followers: int
     open_reports: int
 
@@ -200,12 +200,12 @@ class CommentRead(TextInput):
     chapter_id: UUID | None
     name: str
     body: str
-    mine: bool = False
-    hidden: bool = False
+    mine: bool
+    hidden: bool
     created_at: datetime
 
 
-class ReportRead(TextInput):
+class ReaderReport(TextInput):
     id: UUID
     publication: str
     reason: str
@@ -266,7 +266,7 @@ class Work(TextInput):
     released_at: datetime | None
     chapters: int
     # Distinct readers over the last seven days, from recorded views.
-    recent_readers: int = 0
+    recent_readers: int
     creator: Creator | None
 
 
@@ -348,11 +348,11 @@ class ReadChapter(TextInput):
     chapter: ChapterCard
     version_id: UUID | None
     format: Literal["text", "pages", "video"] | None
-    vertical: bool = False
-    blocks: list[Block] = Field(default_factory=list)
-    pages: list[Page] = Field(default_factory=list)
-    has_audio: bool = False
-    bookmarks: list["BookmarkRead"] = Field(default_factory=list)
+    vertical: bool
+    blocks: list[Block]
+    pages: list[Page]
+    has_audio: bool
+    bookmarks: list["BookmarkRead"]
     chapters: list[ChapterCard]
 
 
@@ -395,7 +395,7 @@ class LibraryItem(TextInput):
     chapter: str
     position: float
     completed: bool
-    bookmark_id: UUID | None = None
+    bookmark_id: UUID | None
     at: datetime
 
 

@@ -11,6 +11,10 @@ describe("proxyRedirect", () => {
       "/api/auth/expire",
       "/_next/static/chunk.js",
       "/logo.svg",
+      "/discover",
+      "/read/moon-tide-abc/chapter",
+      "/creators/moon-press",
+      "/api/reading/discover",
     ];
 
     for (const path of paths) {

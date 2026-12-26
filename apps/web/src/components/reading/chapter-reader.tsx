@@ -114,7 +114,7 @@ export function ChapterReader({
   useEffect(() => {
     if (!paged) return;
     const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest("input, select, textarea, audio")) return;
+      if (e.target instanceof Element && e.target.closest("input, select, textarea, audio")) return;
       const forward = rtl ? "ArrowLeft" : "ArrowRight",
         back = rtl ? "ArrowRight" : "ArrowLeft";
       if (e.key === forward) go(step);

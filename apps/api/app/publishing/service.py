@@ -427,14 +427,14 @@ async def from_render(
 
 async def read(d: Desk, p: Publication) -> s.PublicationRead:
     rows = await ordered(d.db, p.id)
-    found: dict[UUID, list[s.VersionRead]] = {}
+    found: dict[UUID, list[s.ReleaseVersion]] = {}
     for v in await d.db.scalars(
         select(PublicationVersion)
         .where(PublicationVersion.chapter_id.in_([c.id for c in rows]))
         .order_by(PublicationVersion.version.desc())
     ):
         found.setdefault(v.chapter_id, []).append(
-            s.VersionRead(
+            s.ReleaseVersion(
                 **{
                     k: getattr(v, k)
                     for k in (

@@ -6851,7 +6851,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/app__schemas__architect__VersionRead"
+                    "$ref": "#/components/schemas/VersionRead"
                   },
                   "title": "Response Read Entity Versions Api V1 Universes  Universe Id  Entities  Entity Id  Versions Get"
                 }
@@ -8070,7 +8070,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/app__schemas__architect__VersionRead"
+                    "$ref": "#/components/schemas/VersionRead"
                   },
                   "title": "Response Read Relationship Versions Api V1 Universes  Universe Id  Relationships  Relationship Id  Versions Get"
                 }
@@ -17776,7 +17776,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/app__characters__schemas__ReportRead"
+                    "$ref": "#/components/schemas/ReportRead"
                   },
                   "title": "Response Read Consistency Reports Api V1 Universes  Universe Id  Characters  Character Id  Consistency Reports Get"
                 }
@@ -17949,7 +17949,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__characters__schemas__ReportRead"
+                  "$ref": "#/components/schemas/ReportRead"
                 }
               }
             }
@@ -22819,7 +22819,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__visual__schemas__ProfileInput"
+                "$ref": "#/components/schemas/ProfileInput"
               }
             }
           }
@@ -35510,7 +35510,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__publishing__schemas__ProfileInput"
+                "$ref": "#/components/schemas/CreatorInput"
               }
             }
           }
@@ -35669,7 +35669,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/app__publishing__schemas__ReportRead"
+                    "$ref": "#/components/schemas/ReaderReport"
                   },
                   "title": "Response Reports Api V1 Organizations  Organization Id  Publishing Reports Get"
                 }
@@ -43172,7 +43172,7 @@
           },
           "versions": {
             "items": {
-              "$ref": "#/components/schemas/app__publishing__schemas__VersionRead"
+              "$ref": "#/components/schemas/ReleaseVersion"
             },
             "type": "array",
             "title": "Versions"
@@ -44138,13 +44138,11 @@
           },
           "mine": {
             "type": "boolean",
-            "title": "Mine",
-            "default": false
+            "title": "Mine"
           },
           "hidden": {
             "type": "boolean",
-            "title": "Hidden",
-            "default": false
+            "title": "Hidden"
           },
           "created_at": {
             "type": "string",
@@ -44160,6 +44158,8 @@
           "chapter_id",
           "name",
           "body",
+          "mine",
+          "hidden",
           "created_at"
         ],
         "title": "CommentRead"
@@ -44203,6 +44203,42 @@
           "has_picture"
         ],
         "title": "Creator"
+      },
+      "CreatorInput": {
+        "properties": {
+          "handle": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{2,38}[a-z0-9]$",
+            "title": "Handle"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "bio": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Bio",
+            "default": ""
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Links"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "handle",
+          "name"
+        ],
+        "title": "CreatorInput"
       },
       "CreatorPage": {
         "properties": {
@@ -48010,6 +48046,7 @@
           "chapter",
           "position",
           "completed",
+          "bookmark_id",
           "at"
         ],
         "title": "LibraryItem"
@@ -49828,7 +49865,7 @@
           "profile": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ProfileInput-Output"
+                "$ref": "#/components/schemas/CreatorInput"
               },
               {
                 "type": "null"
@@ -50653,39 +50690,23 @@
         ],
         "title": "ProductionCut"
       },
-      "ProfileInput-Output": {
+      "ProfileInput": {
         "properties": {
-          "handle": {
+          "title": {
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{2,38}[a-z0-9]$",
-            "title": "Handle"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 160,
+            "maxLength": 240,
             "minLength": 1,
-            "title": "Name"
+            "title": "Title"
           },
-          "bio": {
-            "type": "string",
-            "maxLength": 2000,
-            "title": "Bio",
-            "default": ""
-          },
-          "links": {
-            "items": {
-              "$ref": "#/components/schemas/Link"
-            },
-            "type": "array",
-            "maxItems": 8,
-            "title": "Links"
+          "direction": {
+            "$ref": "#/components/schemas/ArtDirection"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "handle",
-          "name"
+          "title",
+          "direction"
         ],
         "title": "ProfileInput"
       },
@@ -51786,8 +51807,7 @@
           },
           "vertical": {
             "type": "boolean",
-            "title": "Vertical",
-            "default": false
+            "title": "Vertical"
           },
           "blocks": {
             "items": {
@@ -51805,8 +51825,7 @@
           },
           "has_audio": {
             "type": "boolean",
-            "title": "Has Audio",
-            "default": false
+            "title": "Has Audio"
           },
           "bookmarks": {
             "items": {
@@ -51832,6 +51851,11 @@
           "chapter",
           "version_id",
           "format",
+          "vertical",
+          "blocks",
+          "pages",
+          "has_audio",
+          "bookmarks",
           "chapters"
         ],
         "title": "ReadChapter"
@@ -51861,6 +51885,53 @@
           "name"
         ],
         "title": "ReaderInput"
+      },
+      "ReaderReport": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "publication": {
+            "type": "string",
+            "title": "Publication"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommentRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "publication",
+          "reason",
+          "detail",
+          "comment",
+          "created_at"
+        ],
+        "title": "ReaderReport"
       },
       "ReadinessResponse": {
         "properties": {
@@ -53092,6 +53163,114 @@
         ],
         "title": "Release"
       },
+      "ReleaseVersion": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          },
+          "words": {
+            "type": "integer",
+            "title": "Words"
+          },
+          "audio": {
+            "type": "boolean",
+            "title": "Audio"
+          },
+          "story_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Id"
+          },
+          "visual_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visual Id"
+          },
+          "animation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animation Id"
+          },
+          "audio_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "status",
+          "kind",
+          "note",
+          "pages",
+          "words",
+          "audio",
+          "story_id",
+          "visual_id",
+          "animation_id",
+          "audio_id",
+          "created_at"
+        ],
+        "title": "ReleaseVersion"
+      },
       "RenderInput": {
         "properties": {
           "version": {
@@ -53268,6 +53447,63 @@
           "reason"
         ],
         "title": "ReportInput"
+      },
+      "ReportRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "character_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Character Id"
+          },
+          "source_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Title"
+          },
+          "profile_version": {
+            "type": "integer",
+            "title": "Profile Version"
+          },
+          "ai_checked": {
+            "type": "boolean",
+            "title": "Ai Checked"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingRead"
+            },
+            "type": "array",
+            "title": "Findings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "character_id",
+          "source_title",
+          "profile_version",
+          "ai_checked",
+          "created_at",
+          "findings"
+        ],
+        "title": "ReportRead"
       },
       "Revision": {
         "properties": {
@@ -57027,6 +57263,80 @@
         ],
         "title": "VersionOperation"
       },
+      "VersionRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "operation": {
+            "$ref": "#/components/schemas/VersionOperation"
+          },
+          "snapshot": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Snapshot"
+          },
+          "changed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed Fields"
+          },
+          "actor_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor User Id"
+          },
+          "source": {
+            "$ref": "#/components/schemas/VersionSource"
+          },
+          "suggestion_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "operation",
+          "snapshot",
+          "changed_fields",
+          "actor_user_id",
+          "source",
+          "suggestion_id",
+          "created_at"
+        ],
+        "title": "VersionRead"
+      },
       "VersionSource": {
         "type": "string",
         "enum": [
@@ -58101,8 +58411,7 @@
           },
           "recent_readers": {
             "type": "integer",
-            "title": "Recent Readers",
-            "default": 0
+            "title": "Recent Readers"
           },
           "creator": {
             "anyOf": [
@@ -58130,6 +58439,7 @@
           "has_cover",
           "released_at",
           "chapters",
+          "recent_readers",
           "creator"
         ],
         "title": "Work"
@@ -58409,348 +58719,6 @@
           "task"
         ],
         "title": "WritingRequest"
-      },
-      "app__characters__schemas__ReportRead": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "character_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Character Id"
-          },
-          "source_title": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Title"
-          },
-          "profile_version": {
-            "type": "integer",
-            "title": "Profile Version"
-          },
-          "ai_checked": {
-            "type": "boolean",
-            "title": "Ai Checked"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "findings": {
-            "items": {
-              "$ref": "#/components/schemas/FindingRead"
-            },
-            "type": "array",
-            "title": "Findings"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "character_id",
-          "source_title",
-          "profile_version",
-          "ai_checked",
-          "created_at",
-          "findings"
-        ],
-        "title": "ReportRead"
-      },
-      "app__publishing__schemas__ProfileInput": {
-        "properties": {
-          "handle": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{2,38}[a-z0-9]$",
-            "title": "Handle"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "bio": {
-            "type": "string",
-            "maxLength": 2000,
-            "title": "Bio",
-            "default": ""
-          },
-          "links": {
-            "items": {
-              "$ref": "#/components/schemas/Link"
-            },
-            "type": "array",
-            "maxItems": 8,
-            "title": "Links"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "handle",
-          "name"
-        ],
-        "title": "ProfileInput"
-      },
-      "app__publishing__schemas__ReportRead": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "publication": {
-            "type": "string",
-            "title": "Publication"
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason"
-          },
-          "detail": {
-            "type": "string",
-            "title": "Detail"
-          },
-          "comment": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CommentRead"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "publication",
-          "reason",
-          "detail",
-          "comment",
-          "created_at"
-        ],
-        "title": "ReportRead"
-      },
-      "app__publishing__schemas__VersionRead": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status"
-          },
-          "kind": {
-            "type": "string",
-            "title": "Kind"
-          },
-          "note": {
-            "type": "string",
-            "title": "Note"
-          },
-          "pages": {
-            "type": "integer",
-            "title": "Pages"
-          },
-          "words": {
-            "type": "integer",
-            "title": "Words"
-          },
-          "audio": {
-            "type": "boolean",
-            "title": "Audio"
-          },
-          "story_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Story Id"
-          },
-          "visual_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Visual Id"
-          },
-          "animation_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Animation Id"
-          },
-          "audio_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Audio Id"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "version",
-          "status",
-          "kind",
-          "note",
-          "pages",
-          "words",
-          "audio",
-          "story_id",
-          "visual_id",
-          "animation_id",
-          "audio_id",
-          "created_at"
-        ],
-        "title": "VersionRead"
-      },
-      "app__schemas__architect__VersionRead": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          },
-          "operation": {
-            "$ref": "#/components/schemas/VersionOperation"
-          },
-          "snapshot": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Snapshot"
-          },
-          "changed_fields": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Changed Fields"
-          },
-          "actor_user_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actor User Id"
-          },
-          "source": {
-            "$ref": "#/components/schemas/VersionSource"
-          },
-          "suggestion_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Suggestion Id"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "version",
-          "operation",
-          "snapshot",
-          "changed_fields",
-          "actor_user_id",
-          "source",
-          "suggestion_id",
-          "created_at"
-        ],
-        "title": "VersionRead"
-      },
-      "app__visual__schemas__ProfileInput": {
-        "properties": {
-          "title": {
-            "type": "string",
-            "maxLength": 240,
-            "minLength": 1,
-            "title": "Title"
-          },
-          "direction": {
-            "$ref": "#/components/schemas/ArtDirection"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "title",
-          "direction"
-        ],
-        "title": "ProfileInput"
       }
     }
   },

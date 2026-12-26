@@ -4475,7 +4475,7 @@ export interface components {
             /** Live Id */
             live_id: string | null;
             /** Versions */
-            versions: components["schemas"]["app__publishing__schemas__VersionRead"][];
+            versions: components["schemas"]["ReleaseVersion"][];
         };
         /** ChapterRelease */
         ChapterRelease: {
@@ -4859,15 +4859,9 @@ export interface components {
             name: string;
             /** Body */
             body: string;
-            /**
-             * Mine
-             * @default false
-             */
+            /** Mine */
             mine: boolean;
-            /**
-             * Hidden
-             * @default false
-             */
+            /** Hidden */
             hidden: boolean;
             /**
              * Created At
@@ -4888,6 +4882,20 @@ export interface components {
             name: string;
             /** Has Picture */
             has_picture: boolean;
+        };
+        /** CreatorInput */
+        CreatorInput: {
+            /** Handle */
+            handle: string;
+            /** Name */
+            name: string;
+            /**
+             * Bio
+             * @default
+             */
+            bio: string;
+            /** Links */
+            links?: components["schemas"]["Link"][];
         };
         /** CreatorPage */
         CreatorPage: {
@@ -6109,7 +6117,7 @@ export interface components {
             /** Completed */
             completed: boolean;
             /** Bookmark Id */
-            bookmark_id?: string | null;
+            bookmark_id: string | null;
             /**
              * At
              * Format: date-time
@@ -6729,7 +6737,7 @@ export interface components {
         Overview: {
             /** Publications */
             publications: components["schemas"]["PublicationCard"][];
-            profile: components["schemas"]["ProfileInput-Output"] | null;
+            profile: components["schemas"]["CreatorInput"] | null;
             /** Followers */
             followers: number;
             /** Open Reports */
@@ -6965,18 +6973,10 @@ export interface components {
             author_id: string | null;
         };
         /** ProfileInput */
-        "ProfileInput-Output": {
-            /** Handle */
-            handle: string;
-            /** Name */
-            name: string;
-            /**
-             * Bio
-             * @default
-             */
-            bio: string;
-            /** Links */
-            links?: components["schemas"]["Link"][];
+        ProfileInput: {
+            /** Title */
+            title: string;
+            direction: components["schemas"]["ArtDirection"];
         };
         /** ProfileRead */
         ProfileRead: {
@@ -7370,22 +7370,16 @@ export interface components {
             version_id: string | null;
             /** Format */
             format: ("text" | "pages" | "video") | null;
-            /**
-             * Vertical
-             * @default false
-             */
+            /** Vertical */
             vertical: boolean;
             /** Blocks */
-            blocks?: components["schemas"]["Block"][];
+            blocks: components["schemas"]["Block"][];
             /** Pages */
-            pages?: components["schemas"]["Page"][];
-            /**
-             * Has Audio
-             * @default false
-             */
+            pages: components["schemas"]["Page"][];
+            /** Has Audio */
             has_audio: boolean;
             /** Bookmarks */
-            bookmarks?: components["schemas"]["BookmarkRead"][];
+            bookmarks: components["schemas"]["BookmarkRead"][];
             /** Chapters */
             chapters: components["schemas"]["ChapterCard"][];
         };
@@ -7403,6 +7397,26 @@ export interface components {
              * @default false
              */
             show_mature: boolean;
+        };
+        /** ReaderReport */
+        ReaderReport: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Publication */
+            publication: string;
+            /** Reason */
+            reason: string;
+            /** Detail */
+            detail: string;
+            comment: components["schemas"]["CommentRead"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ReadinessResponse */
         ReadinessResponse: {
@@ -7795,6 +7809,41 @@ export interface components {
             /** Release At */
             release_at?: string | null;
         };
+        /** ReleaseVersion */
+        ReleaseVersion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+            /** Status */
+            status: string;
+            /** Kind */
+            kind: string;
+            /** Note */
+            note: string;
+            /** Pages */
+            pages: number;
+            /** Words */
+            words: number;
+            /** Audio */
+            audio: boolean;
+            /** Story Id */
+            story_id: string | null;
+            /** Visual Id */
+            visual_id: string | null;
+            /** Animation Id */
+            animation_id: string | null;
+            /** Audio Id */
+            audio_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** RenderInput */
         RenderInput: {
             /** Version */
@@ -7868,6 +7917,32 @@ export interface components {
             detail: string;
             /** Comment Id */
             comment_id?: string | null;
+        };
+        /** ReportRead */
+        ReportRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Character Id
+             * Format: uuid
+             */
+            character_id: string;
+            /** Source Title */
+            source_title: string | null;
+            /** Profile Version */
+            profile_version: number;
+            /** Ai Checked */
+            ai_checked: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Findings */
+            findings: components["schemas"]["FindingRead"][];
         };
         /** Revision */
         Revision: {
@@ -9240,6 +9315,33 @@ export interface components {
          * @enum {string}
          */
         VersionOperation: "create" | "update" | "delete" | "restore" | "revert";
+        /** VersionRead */
+        VersionRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+            operation: components["schemas"]["VersionOperation"];
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
+            /** Changed Fields */
+            changed_fields: string[];
+            /** Actor User Id */
+            actor_user_id: string | null;
+            source: components["schemas"]["VersionSource"];
+            /** Suggestion Id */
+            suggestion_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /**
          * VersionSource
          * @enum {string}
@@ -9626,10 +9728,7 @@ export interface components {
             released_at: string | null;
             /** Chapters */
             chapters: number;
-            /**
-             * Recent Readers
-             * @default 0
-             */
+            /** Recent Readers */
             recent_readers: number;
             creator: components["schemas"]["Creator"] | null;
         };
@@ -9742,134 +9841,6 @@ export interface components {
              * @default 0
              */
             start: number;
-        };
-        /** ReportRead */
-        app__characters__schemas__ReportRead: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Character Id
-             * Format: uuid
-             */
-            character_id: string;
-            /** Source Title */
-            source_title: string | null;
-            /** Profile Version */
-            profile_version: number;
-            /** Ai Checked */
-            ai_checked: boolean;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Findings */
-            findings: components["schemas"]["FindingRead"][];
-        };
-        /** ProfileInput */
-        app__publishing__schemas__ProfileInput: {
-            /** Handle */
-            handle: string;
-            /** Name */
-            name: string;
-            /**
-             * Bio
-             * @default
-             */
-            bio: string;
-            /** Links */
-            links?: components["schemas"]["Link"][];
-        };
-        /** ReportRead */
-        app__publishing__schemas__ReportRead: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Publication */
-            publication: string;
-            /** Reason */
-            reason: string;
-            /** Detail */
-            detail: string;
-            comment: components["schemas"]["CommentRead"] | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /** VersionRead */
-        app__publishing__schemas__VersionRead: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Version */
-            version: number;
-            /** Status */
-            status: string;
-            /** Kind */
-            kind: string;
-            /** Note */
-            note: string;
-            /** Pages */
-            pages: number;
-            /** Words */
-            words: number;
-            /** Audio */
-            audio: boolean;
-            /** Story Id */
-            story_id: string | null;
-            /** Visual Id */
-            visual_id: string | null;
-            /** Animation Id */
-            animation_id: string | null;
-            /** Audio Id */
-            audio_id: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /** VersionRead */
-        app__schemas__architect__VersionRead: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Version */
-            version: number;
-            operation: components["schemas"]["VersionOperation"];
-            /** Snapshot */
-            snapshot: {
-                [key: string]: unknown;
-            };
-            /** Changed Fields */
-            changed_fields: string[];
-            /** Actor User Id */
-            actor_user_id: string | null;
-            source: components["schemas"]["VersionSource"];
-            /** Suggestion Id */
-            suggestion_id: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /** ProfileInput */
-        app__visual__schemas__ProfileInput: {
-            /** Title */
-            title: string;
-            direction: components["schemas"]["ArtDirection"];
         };
     };
     responses: never;
@@ -15582,7 +15553,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__schemas__architect__VersionRead"][];
+                    "application/json": components["schemas"]["VersionRead"][];
                 };
             };
             /** @description Bad Request */
@@ -16511,7 +16482,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__schemas__architect__VersionRead"][];
+                    "application/json": components["schemas"]["VersionRead"][];
                 };
             };
             /** @description Bad Request */
@@ -24096,7 +24067,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__characters__schemas__ReportRead"][];
+                    "application/json": components["schemas"]["ReportRead"][];
                 };
             };
             /** @description Bad Request */
@@ -24231,7 +24202,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__characters__schemas__ReportRead"];
+                    "application/json": components["schemas"]["ReportRead"];
                 };
             };
             /** @description Bad Request */
@@ -28087,7 +28058,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__visual__schemas__ProfileInput"];
+                "application/json": components["schemas"]["ProfileInput"];
             };
         };
         responses: {
@@ -38065,7 +38036,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__publishing__schemas__ProfileInput"];
+                "application/json": components["schemas"]["CreatorInput"];
             };
         };
         responses: {
@@ -38203,7 +38174,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__publishing__schemas__ReportRead"][];
+                    "application/json": components["schemas"]["ReaderReport"][];
                 };
             };
             /** @description Bad Request */

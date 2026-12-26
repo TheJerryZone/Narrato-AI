@@ -159,12 +159,12 @@ The API trusts `X-Narrato-Client-IP` and `X-Narrato-Client-User-Agent` when pres
 
 ## Current status
 
-- Sign-in, organizations, RBAC, invitations, the Universe Architect, Character Intelligence, the Narrative Studio, Visual Production Studio, Motion Studio and Sound Studio are available in the API and web app.
+- Sign-in, organizations, RBAC, invitations, the Universe Architect, Character Intelligence, the Narrative Studio, Visual Production Studio, Motion Studio, Sound Studio and Publishing are available in the API and web app.
 - Gemini is the only AI provider. AI output stays a proposal until someone approves it.
 - Image and video generation have not succeeded against the live provider, because the key used had no quota for either. Reference uploads work without it.
 - Voice profiles and dialogue are text only.
 - The S3 backend has not been tested against a real bucket.
-- Standalone canon intelligence, simulation, studio management, IP expansion and analytics workflows are not available yet.
+- Standalone canon intelligence, simulation, studio management, IP expansion and general analytics workflows are not available yet.
 
 ## Narrative Studio
 
@@ -209,3 +209,14 @@ Open **Sound Studio** from Systems or a universe. Import a scene's lines, give e
 ## Legacy prototype
 
 The earlier comic prototype remains under [`_/`](./_/) and is separate from the Narrato platform. Its existing PDF examples are [Guardian by Day, Savior by Night](./Guardian_by_Day,_Savior_by_Night.pdf), [Narrato presentation](./Narrato_PPT.pdf), and [Webbed in Shadows](./Webbed_in_shadows.pdf).
+
+## Publishing and reading
+
+Open **Publishing** from Systems. A publication holds chapters or episodes, optionally grouped by volume or season. Each chapter keeps versions that are frozen copies of story text, rendered pages or a finished MP4. Later studio edits never change them.
+
+- **Releasing needs `content.approve`.** A chapter and its publication are released separately. Replacing a live version or editing a live publication must be confirmed. A release time in the future needs no worker: access is checked on every read.
+- **Readers** use `/discover`, `/read/{slug}` and `/creators/{handle}` without an account. `/register?as=reader` creates an account without a studio, for `/library`, bookmarks, likes, comments and follows. Commenting and invitations need a confirmed email.
+- **Analytics** count one view per reader, chapter and UTC day after two seconds on the page. Signed-out readers are told apart by the `narrato_reader` cookie. Team members are not counted.
+- **Paid work has no checkout.** `content_entitlements` records who may open it, and studios add rows by email. A payment provider would write to the same table.
+- **Downloads:** EPUB, PDF, CBZ, image ZIP, MP4 and MP3. CBR is not supported. Nothing is sent to other publishing platforms.
+- **Moderation:** studios handle comments and reports on their own work. To block a publication across Narrato, run `python -m app.cli block-publication <slug>` on the API host, and `unblock-publication` to undo it.
