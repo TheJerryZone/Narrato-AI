@@ -91,6 +91,11 @@ async def apply_character_suggestion(
                 "suggestion_stale",
                 "The profile changed after this suggestion was generated",
             )
+        if section == "dimensions":
+            values = {
+                field: {**(current.get(field) or {}), **value}
+                for field, value in values.items()
+            }
         write_sections(
             session,
             profile,

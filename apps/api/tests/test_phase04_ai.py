@@ -108,6 +108,21 @@ def test_section_suggestion_merges_and_goes_stale(
     assert versions[0]["source"] == "ai_suggestion"
 
 
+def test_dimension_suggestion_keeps_text_it_did_not_mention(
+    client: TestClient, world: tuple[Tenant, str], ai: Scripted
+) -> None:
+    _, base = world
+    trust = {"level": 20, "expression": "Counts exits", "under_pressure": "Runs"}
+    made = make_character(client, base, "Mira", dimensions={"trust": trust})
+    url = f"{base}/characters/{made['entity']['id']}"
+    ai.reply = {"values": {"trust": {"level": 60}}}
+    body = {"task": "section", "focus": "dimensions"}
+    sug = client.post(f"{url}/develop", json=body).json()["suggestions"][0]
+    assert approve(client, base, sug["id"]).status_code == 200
+    stored = client.get(url).json()["profile"]["dimensions"]["trust"]
+    assert stored == {**trust, "level": 60}
+
+
 def test_edited_approval_cannot_redirect_to_another_character(
     client: TestClient, world: tuple[Tenant, str], ai: Scripted
 ) -> None:
