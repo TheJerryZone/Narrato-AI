@@ -102,6 +102,11 @@ export function ArtLab({ d }: { d: Desk }) {
 }
 export function Locks({ d }: { d: Desk }) {
   const people = cast(d.world);
+  const missing = new Set(
+    d.board.looks
+      .map((x) => x.character_id)
+      .filter((k) => !people.some((x) => x.id === k)),
+  );
   const [id, pick] = useState(people[0]?.id ?? "");
   const [person, set] = useState<Schema["CharacterDossier"] | null>(null),
     [error, fail] = useState("");
@@ -142,6 +147,35 @@ export function Locks({ d }: { d: Desk }) {
           label="Character"
           items={people}
         />
+        {Array.from(missing).map((key) => (
+          <div className="vp-note" key={key}>
+            <p>
+              Removed character ·{" "}
+              {d.board.looks
+                .filter((x) => x.character_id === key)
+                .map((x) => x.label)
+                .join(", ")}
+            </p>
+            {d.edit && (
+              <button
+                onClick={() =>
+                  d.change({
+                    looks: b.looks.filter((x) => x.character_id !== key),
+                    panels: b.panels.map((p) => ({
+                      ...p,
+                      cast: p.cast.filter((c) => c.character_id !== key),
+                    })),
+                    vault: b.vault.map((a) =>
+                      a.character_id === key ? { ...a, character_id: null } : a,
+                    ),
+                  })
+                }
+              >
+                Clear removed character from production
+              </button>
+            )}
+          </div>
+        ))}
         {!id ? (
           <Link href={`/universes/${d.world.id}/characters`}>
             Create your cast first →
