@@ -139,6 +139,16 @@ class AIGenerationKind(StrEnum):
     RELATIONSHIPS = "relationships"
     CONSISTENCY = "consistency"
     QUESTION = "question"
+    CHARACTER_PROFILE = "character_profile"
+    CHARACTER_BACKSTORY = "character_backstory"
+    CHARACTER_VISUAL = "character_visual"
+    CHARACTER_IMAGE = "character_image"
+    CHARACTER_RELATIONS = "character_relations"
+    CHARACTER_ARC = "character_arc"
+    CHARACTER_DIALOGUE = "character_dialogue"
+    CHARACTER_SIMULATION = "character_simulation"
+    CHARACTER_GUARDIAN = "character_guardian"
+    CHARACTER_QUESTION = "character_question"
 
 
 class AIGenerationStatus(StrEnum):
@@ -151,6 +161,9 @@ class AISuggestionKind(StrEnum):
     UPDATE_ENTITY = "update_entity"
     UPDATE_SETTINGS = "update_settings"
     CREATE_RELATIONSHIP = "create_relationship"
+    UPDATE_PROFILE = "update_profile"
+    CREATE_MEMORY = "create_memory"
+    CREATE_ARC = "create_arc"
 
 
 class AISuggestionStatus(StrEnum):
@@ -179,6 +192,100 @@ class AssetKind(StrEnum):
     MAP_ILLUSTRATION = "map_illustration"
     DOCUMENT = "document"
     OTHER = "other"
+
+
+class MemoryCategory(StrEnum):
+    CHILDHOOD = "childhood"
+    FAMILY = "family"
+    RELATIONSHIP = "relationship"
+    LIFE_EVENT = "life_event"
+    DEFINING_EXPERIENCE = "defining_experience"
+    ACHIEVEMENT = "achievement"
+    FAILURE = "failure"
+    SECRET = "secret"
+    PROMISE = "promise"
+    UNRESOLVED_CONFLICT = "unresolved_conflict"
+    CONVERSATION = "conversation"
+    TURNING_POINT = "turning_point"
+
+
+class TruthStatus(StrEnum):
+    CANON = "canon"
+    BELIEF = "belief"
+    FALSE_MEMORY = "false_memory"
+    SECRET = "secret"
+    AI_SUGGESTION = "ai_suggestion"
+    UNVERIFIED = "unverified"
+
+
+class AbilityStatus(StrEnum):
+    HAS = "has"
+    CANNOT = "cannot"
+    LATENT = "latent"
+    LOST = "lost"
+
+
+class GoalStatus(StrEnum):
+    ACTIVE = "active"
+    ACHIEVED = "achieved"
+    ABANDONED = "abandoned"
+    FAILED = "failed"
+
+
+class ReferenceSlot(StrEnum):
+    PRIMARY = "primary"
+    FACE = "face"
+    FULL_BODY = "full_body"
+    OUTFIT = "outfit"
+    EXPRESSION = "expression"
+    ALTERNATE = "alternate"
+
+
+class ArcKind(StrEnum):
+    HEROS_JOURNEY = "heros_journey"
+    REDEMPTION = "redemption"
+    CORRUPTION = "corruption"
+    TRAGEDY = "tragedy"
+    REVENGE = "revenge"
+    COMING_OF_AGE = "coming_of_age"
+    TRANSFORMATION = "transformation"
+    BREAKDOWN = "breakdown"
+    CUSTOM = "custom"
+
+
+class StateKind(StrEnum):
+    ORIGIN = "origin"
+    BEGINNING = "beginning"
+    TURNING_POINT = "turning_point"
+    INTERNAL_CHANGE = "internal_change"
+    EXTERNAL_CHANGE = "external_change"
+    MORAL_CHANGE = "moral_change"
+    RELATIONSHIP_CHANGE = "relationship_change"
+    DECISION = "decision"
+    FINAL = "final"
+
+
+class VariantKind(StrEnum):
+    ALTERNATE_UNIVERSE = "alternate_universe"
+    FUTURE = "future"
+    YOUNGER = "younger"
+    CORRUPTED = "corrupted"
+    ALTERNATE_PERSONALITY = "alternate_personality"
+    VISUAL = "visual"
+    CUSTOM = "custom"
+
+
+class FindingSeverity(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class FindingStatus(StrEnum):
+    OPEN = "open"
+    ACCEPTED = "accepted"
+    DISMISSED = "dismissed"
+    INTENTIONAL = "intentional"
 
 
 def enum_type(enum_class: type[StrEnum], name: str) -> Enum:
