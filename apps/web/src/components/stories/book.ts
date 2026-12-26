@@ -232,7 +232,9 @@ export function importText(text: string, title: string): Item[] {
   let current: Item | undefined, parent: string | undefined;
   for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
     const heading = /^(#{1,6})\s+(.+)$/.exec(line);
+    const forced = /^\.([^\s.].*)$/.exec(line);
     const scene =
+      forced ||
       (heading && heading[1].length >= 3) ||
       /^(?:INT\.|EXT\.|INT\.\/EXT\.|SCENE\s+\d)/i.test(line);
     if (
@@ -240,7 +242,10 @@ export function importText(text: string, title: string): Item[] {
       scene ||
       /^(chapter|episode|act|part|book)\s+\S+/i.test(line)
     ) {
-      current = section(scene ? "scene" : "chapter", heading?.[2] || line);
+      current = section(
+        scene ? "scene" : "chapter",
+        forced?.[1] || heading?.[2] || line,
+      );
       if (scene) current.parent_id = parent;
       else parent = current.id;
       items.push(current);

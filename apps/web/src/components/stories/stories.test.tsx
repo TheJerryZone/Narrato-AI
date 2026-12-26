@@ -25,6 +25,11 @@ describe("Manuscript exchange", () => {
     expect(manuscript(items, "md")).toContain("A *signal*.");
     expect(manuscript(items, "txt", items[0])).not.toContain("Listen");
     expect(manuscript(items, "fountain")).toContain("ARI\nListen.");
+    const result = importText(manuscript(items, "fountain"), "Sea");
+    expect(result.map((x) => [x.kind, x.title])).toEqual(
+      items.map((x) => [x.kind, x.title]),
+    );
+    expect(result[1].parent_id).toBe(result[0].id);
   });
   it("moves a chapter with all its scenes", () => {
     const items = pages();
