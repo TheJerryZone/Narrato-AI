@@ -13,6 +13,7 @@ from app.api.v1.ai import enforce_ai_limits
 from app.api.v1.stories import scope
 from app.authz.catalog import PermissionKey as P
 from app.core.errors import ConflictError, NotFoundError, ServiceUnavailableError
+from app.models import CharacterVisualReference, UniverseAsset
 from app.models.animation import AnimationProject, RenderJob
 from app.motion import jobs, planning
 from app.motion import schemas as s
@@ -93,7 +94,28 @@ async def motion_tools(
         )
 
     ffmpeg = shutil.which("ffmpeg")
+    rows = await d.db.scalars(
+        select(CharacterVisualReference)
+        .join(UniverseAsset, UniverseAsset.id == CharacterVisualReference.asset_id)
+        .where(
+            CharacterVisualReference.universe_id == d.universe.id,
+            CharacterVisualReference.approved,
+            CharacterVisualReference.deleted_at.is_(None),
+            UniverseAsset.deleted_at.is_(None),
+        )
+        .order_by(CharacterVisualReference.created_at)
+    )
     return s.MotionTools(
+        references=[
+            s.ApprovedReference(
+                id=x.id,
+                character_id=x.character_id,
+                asset_id=x.asset_id,
+                slot=x.slot.value,
+                look_label=x.look_label,
+            )
+            for x in rows
+        ],
         styles=[s.StyleModeRead(key=k, **asdict(m)) for k, m in MODES.items()],
         providers=[
             entry(

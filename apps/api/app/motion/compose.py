@@ -2,14 +2,24 @@
 
 import math
 from collections.abc import Callable
+from functools import lru_cache
+from pathlib import Path
 from uuid import UUID
 
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageFont
 
-from app.motion.schemas import Clip, Keyframe, Reel
+from app.motion.schemas import Clip, Cutout, Keyframe, Reel
 
 Source = Callable[[Clip, int], Image.Image | None]
 REST = Keyframe(at=0)
+CJK = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
+
+
+@lru_cache(maxsize=8)
+def typeface(size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
+    if CJK.exists():
+        return ImageFont.truetype(CJK, size)
+    return ImageFont.load_default(size)
 
 
 def noise(seed: int, i: int) -> float:
@@ -64,6 +74,22 @@ def duration(reel: Reel) -> int:
     return max(ends, default=0) or sum(shot.duration for shot in reel.shots)
 
 
+def lift(art: Image.Image, cut: Cutout) -> Image.Image:
+    """Keep only a feathered ellipse of the artwork."""
+    small = Image.new("L", (256, 256))
+    x0, y0, x1, y1 = (
+        cut.x * 256, cut.y * 256, (cut.x + cut.w) * 256, (cut.y + cut.h) * 256,
+    )  # fmt: skip
+    soft = cut.feather * min(x1 - x0, y1 - y0) / 4
+    ImageDraw.Draw(small).ellipse(
+        [x0 + soft, y0 + soft, x1 - soft, y1 - soft], fill=255
+    )
+    mask = small.filter(ImageFilter.GaussianBlur(soft)).resize(art.size)
+    layer = art.convert("RGBA")
+    layer.putalpha(ImageChops.multiply(layer.getchannel("A"), mask))
+    return layer
+
+
 def place(
     canvas: Image.Image,
     art: Image.Image,
@@ -71,14 +97,18 @@ def place(
     camera: Keyframe,
     depth: float,
     alpha: float,
+    pivot: tuple[float, float] = (0.5, 0.5),
 ) -> None:
     w, h = canvas.size
     zoom = max(0.05, 1 + (camera.scale - 1) * depth)
-    size = min(w / art.width, h / art.height) * k.scale * zoom
+    fit = min(w / art.width, h / art.height)
+    size = fit * k.scale * zoom
+    ax, ay = art.width * pivot[0], art.height * pivot[1]
     if size * max(art.width, art.height) < 1 or alpha <= 0:
         return
     turn = math.radians(camera.rotation * depth)
-    px, py = (k.x - camera.x * depth) * w * zoom, (k.y - camera.y * depth) * h * zoom
+    px = ((k.x - camera.x * depth) * w + (ax - art.width / 2) * fit) * zoom
+    py = ((k.y - camera.y * depth) * h + (ay - art.height / 2) * fit) * zoom
     cx = w / 2 + px * math.cos(turn) - py * math.sin(turn)
     cy = h / 2 + px * math.sin(turn) + py * math.cos(turn)
     angle = math.radians(k.rotation) + turn
@@ -89,10 +119,10 @@ def place(
         (
             c,
             s,
-            art.width / 2 - cx * c - cy * s,
+            ax - cx * c - cy * s,
             -s,
             c,
-            art.height / 2 + cx * s - cy * c,
+            ay + cx * s - cy * c,
         ),
         Image.Resampling.BICUBIC,
     )
@@ -223,7 +253,7 @@ def shaken(reel: Reel, at: int, camera: Keyframe) -> Keyframe:
 
 def caption(canvas: Image.Image, text: str, color: str, alpha: float) -> None:
     w, h = canvas.size
-    font = ImageFont.load_default(max(12, h // 22))
+    font = typeface(max(12, h // 22))
     pen = ImageDraw.Draw(canvas)
     lines: list[str] = []
     for part in text.splitlines():
@@ -235,6 +265,13 @@ def caption(canvas: Image.Image, text: str, color: str, alpha: float) -> None:
                 line = word
             else:
                 line = trial
+            # Scripts without spaces wrap between characters.
+            while pen.textlength(line, font=font) > w * 0.84:
+                cut = len(line) - 1
+                while cut > 1 and pen.textlength(line[:cut], font=font) > w * 0.84:
+                    cut -= 1
+                lines.append(line[:cut])
+                line = line[cut:]
         lines.append(line)
     layer = Image.new("RGBA", canvas.size)
     ImageDraw.Draw(layer).multiline_text(
@@ -291,7 +328,13 @@ def frame(reel: Reel, at: int, size: tuple[int, int], source: Source) -> Image.I
                 canvas = effect(canvas, clip, local, k, alpha)
             else:
                 art = source(clip, local)
-                if art:
+                if art and clip.cutout:
+                    cut = clip.cutout
+                    at_center = (cut.x + cut.w / 2, cut.y + cut.h / 2)
+                    place(
+                        canvas, lift(art, cut), k, camera, clip.depth, alpha, at_center
+                    )
+                elif art:
                     place(canvas, art, k, camera, clip.depth, alpha)
     canvas = transition(canvas, reel, at)
     for clip, alpha in captions:

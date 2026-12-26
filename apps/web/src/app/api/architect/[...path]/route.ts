@@ -4,6 +4,7 @@ import { SESSION_COOKIE } from "@/lib/auth/constants";
 import { getApiBaseUrl } from "@/lib/env";
 
 const MAX_PROXY_BODY_BYTES = 11 * 1024 * 1024;
+const MAX_UPLOAD_BODY_BYTES = 61 * 1024 * 1024;
 
 const ALLOWED_PREFIXES = new Set([
   "universes",
@@ -97,7 +98,12 @@ async function proxy(
   const hasBody = !["GET", "HEAD"].includes(request.method);
   let body: Uint8Array | undefined;
   if (hasBody) {
-    const readResult = await readBoundedBody(request, MAX_PROXY_BODY_BYTES);
+    const readResult = await readBoundedBody(
+      request,
+      path.length === 3 && path[2] === "assets"
+        ? MAX_UPLOAD_BODY_BYTES
+        : MAX_PROXY_BODY_BYTES,
+    );
     if (readResult === "too_large") {
       return NextResponse.json(
         { error: { code: "payload_too_large", message: "Request body exceeds size limit" } },

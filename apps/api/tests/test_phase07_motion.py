@@ -3,13 +3,16 @@ import copy
 import json
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
 
 import httpx
 import pytest
+from PIL import Image, ImageDraw
 
 from app.ai.images import ReferenceImage
 from app.ai.types import AIProviderError
 from app.ai.video import GeminiVideoProvider, GeneratedVideo, VideoRequest
+from app.motion.compose import frame
 from app.motion.jobs import generate_one, render_one
 from tests.test_phase04_characters import make_character, make_universe, set_role
 from tests.test_phase06_visual import upload
@@ -285,3 +288,21 @@ def test_timeline_rules_and_findings(client, motion):
     choice = dict(version=1, action="dismiss", target=finding["id"])
     assert client.post(path + "/review", json=choice).status_code == 204
     assert client.get(path).json()["findings"][0]["status"] == "dismissed"
+
+
+def test_cutout_moves_only_the_lifted_region():
+    art = Image.new("RGBA", (400, 200), "white")
+    ImageDraw.Draw(art).ellipse([280, 80, 320, 120], fill="black")
+    cut = dict(x=0.65, y=0.35, w=0.2, h=0.3, feather=0.2)
+    clip = dict(title="Eye", asset_id=uuid4(), start=0, length=1000, cutout=cut)
+    track = dict(title="Layer", kind="character", clips=[clip])
+
+    def draw(**key):
+        clip["keys"] = [dict(at=0, **key)]
+        reel = Reel(title="A", technique="B", width=400, height=240, tracks=[track])
+        return frame(reel, 0, (400, 200), lambda *_: art).convert("L")
+
+    still, moved = draw(), draw(x=-0.25)
+    assert still.getpixel((300, 100)) < 20 and still.getpixel((10, 10)) < 20
+    assert moved.getpixel((200, 100)) < 20 and moved.getpixel((225, 100)) > 200
+    assert draw(rotation=90).getpixel((300, 125)) > 200

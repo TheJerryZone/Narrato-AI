@@ -1,3 +1,5 @@
+import asyncio
+
 """Universe assets API routes."""
 
 from urllib.parse import quote
@@ -143,7 +145,7 @@ async def read_asset_content(
     )
     require(access.workspace_access, PermissionKey.ASSETS_READ)
     asset = await get_asset(session, access.universe.id, asset_id)
-    data = request.app.state.storage.get(asset.storage_key)
+    data = await asyncio.to_thread(request.app.state.storage.get, asset.storage_key)
     headers = {
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",

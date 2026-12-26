@@ -40,6 +40,16 @@ class Keyframe(TextInput):
     ease: Literal["linear", "in", "out", "in_out", "hold"] = "in_out"
 
 
+class Cutout(TextInput):
+    """Soft ellipse of the artwork, in fractions of its width and height."""
+
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    w: float = Field(gt=0, le=1)
+    h: float = Field(gt=0, le=1)
+    feather: float = Field(default=0.3, ge=0, le=1)
+
+
 class Clip(TextInput):
     id: UUID = Field(default_factory=uuid4)
     title: Title
@@ -55,6 +65,7 @@ class Clip(TextInput):
     intensity: float = Field(default=0.5, ge=0, le=1)
     volume: float = Field(default=1, ge=0, le=2)
     color: Color = "#ffffff"
+    cutout: Cutout | None = None
     fade_in: Ms = Field(default=0, ge=0, le=10000)
     fade_out: Ms = Field(default=0, ge=0, le=10000)
     keys: list[Keyframe] = Field(default_factory=list, max_length=120)
@@ -343,7 +354,16 @@ class ProviderRead(TextInput):
     last_error: str | None = None
 
 
+class ApprovedReference(TextInput):
+    id: UUID
+    character_id: UUID
+    asset_id: UUID
+    slot: str
+    look_label: str | None
+
+
 class MotionTools(TextInput):
+    references: list[ApprovedReference]
     styles: list[StyleModeRead]
     providers: list[ProviderRead]
 

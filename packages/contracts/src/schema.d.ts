@@ -2563,6 +2563,28 @@ export interface components {
             /** Approved */
             approved: boolean;
         };
+        /** ApprovedReference */
+        ApprovedReference: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Character Id
+             * Format: uuid
+             */
+            character_id: string;
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Slot */
+            slot: string;
+            /** Look Label */
+            look_label: string | null;
+        };
         /**
          * ArcKind
          * @enum {string}
@@ -3345,6 +3367,7 @@ export interface components {
              * @default #ffffff
              */
             color: string;
+            cutout?: components["schemas"]["Cutout"] | null;
             /**
              * Fade In
              * @default 0
@@ -3524,6 +3547,25 @@ export interface components {
             id: string;
             /** Display Name */
             display_name: string;
+        };
+        /**
+         * Cutout
+         * @description Soft ellipse of the artwork, in fractions of its width and height.
+         */
+        Cutout: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+            /**
+             * Feather
+             * @default 0.3
+             */
+            feather: number;
         };
         /** DevelopRequest */
         DevelopRequest: {
@@ -4955,6 +4997,8 @@ export interface components {
         };
         /** MotionTools */
         MotionTools: {
+            /** References */
+            references: components["schemas"]["ApprovedReference"][];
             /** Styles */
             styles: components["schemas"]["StyleModeRead"][];
             /** Providers */

@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   transpilePackages: ["@narrato/contracts"],
   experimental: {
+    // Leaves room for the 60 MiB media limit plus multipart framing.
+    proxyClientMaxBodySize: "62mb",
     agentUpgrade: false,
     serverActions: {
       bodySizeLimit: "2mb",

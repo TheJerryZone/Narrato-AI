@@ -28602,6 +28602,50 @@
         ],
         "title": "ApprovalWrite"
       },
+      "ApprovedReference": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "character_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Character Id"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id"
+          },
+          "slot": {
+            "type": "string",
+            "title": "Slot"
+          },
+          "look_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Look Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "character_id",
+          "asset_id",
+          "slot",
+          "look_label"
+        ],
+        "title": "ApprovedReference"
+      },
       "ArcKind": {
         "type": "string",
         "enum": [
@@ -30658,6 +30702,16 @@
             "title": "Color",
             "default": "#ffffff"
           },
+          "cutout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cutout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "fade_in": {
             "type": "integer",
             "maximum": 10000.0,
@@ -30992,6 +31046,51 @@
           "display_name"
         ],
         "title": "CreatorRead"
+      },
+      "Cutout": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Y"
+          },
+          "w": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "W"
+          },
+          "h": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "H"
+          },
+          "feather": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Feather",
+            "default": 0.3
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "title": "Cutout",
+        "description": "Soft ellipse of the artwork, in fractions of its width and height."
       },
       "DevelopRequest": {
         "properties": {
@@ -35402,6 +35501,13 @@
       },
       "MotionTools": {
         "properties": {
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovedReference"
+            },
+            "type": "array",
+            "title": "References"
+          },
           "styles": {
             "items": {
               "$ref": "#/components/schemas/StyleModeRead"
@@ -35420,6 +35526,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "references",
           "styles",
           "providers"
         ],
