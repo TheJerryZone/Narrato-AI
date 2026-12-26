@@ -347,11 +347,10 @@ async def import_characters(
             CharacterRelationshipEvent(relationship_id=relationship_id, **values(e))
             for e in relation.events
         )
-    people: dict[UUID, UUID] = defaultdict(uuid4)
-    people.update({UUID(old): new for old, new in entity_ids.items()})
+    people: dict[str, UUID] = defaultdict(uuid4, entity_ids)
     for scene in doc.interactions:
         settings = dict(scene.settings)
-        cast = {str(p): str(people[p]) for p in scene.participants}
+        cast = {str(p): str(people[str(p)]) for p in scene.participants}
         location = settings.get("location_entity_id")
         if location is not None:
             mapped = entity_ids.get(str(location))
