@@ -22,6 +22,13 @@ def build_ai_registry(settings: Settings) -> ProviderRegistry:
     return registry
 
 
+def get_optional_ai_provider(request: Request) -> LLMProvider | None:
+    try:
+        return get_ai_provider(request)
+    except ServiceUnavailableError:
+        return None
+
+
 def get_ai_provider(request: Request) -> LLMProvider:
     settings: Settings = request.app.state.settings
     registry: ProviderRegistry = request.app.state.ai_registry

@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
 from app.ai.factory import build_ai_registry
+from app.ai.images import build_image_provider
 from app.api.health import router as health_router
 from app.api.v1.router import router as v1_router
 from app.auth.rate_limit import build_rate_limiter
@@ -38,6 +39,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.email_sender = build_email_sender(configured_settings)
         application.state.storage = build_storage(configured_settings)
         application.state.ai_registry = build_ai_registry(configured_settings)
+        application.state.image_provider = build_image_provider(configured_settings)
+        application.state.image_last_error = None
         try:
             yield
         finally:
@@ -82,6 +85,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.settings = configured_settings
     application.state.ai_registry = build_ai_registry(configured_settings)
+    application.state.image_provider = build_image_provider(configured_settings)
+    application.state.image_last_error = None
     application.include_router(health_router)
     application.include_router(v1_router)
     application.add_middleware(

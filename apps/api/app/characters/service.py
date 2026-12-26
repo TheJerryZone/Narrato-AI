@@ -1056,7 +1056,11 @@ async def resolve_finding(
 
 
 async def list_interactions(
-    session: AsyncSession, universe_id: UUID, character_id: UUID | None = None
+    session: AsyncSession,
+    universe_id: UUID,
+    character_id: UUID | None = None,
+    *,
+    limit: int | None = 50,
 ) -> list[InteractionRead]:
     query = select(CharacterInteraction).where(
         CharacterInteraction.universe_id == universe_id,
@@ -1067,7 +1071,7 @@ async def list_interactions(
             CharacterInteraction.participants.contains([str(character_id)])
         )
     rows = await session.scalars(
-        query.order_by(CharacterInteraction.created_at.desc()).limit(50)
+        query.order_by(CharacterInteraction.created_at.desc()).limit(limit)
     )
     return [read_row(InteractionRead, row) for row in rows]
 

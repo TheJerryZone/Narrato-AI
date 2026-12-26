@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     ai_default_provider: Literal["gemini"] | None = None
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_image_model: str = "gemini-3.1-flash-image"
     ai_request_timeout_s: float = Field(default=60.0, gt=0, le=300)
 
     @model_validator(mode="after")
