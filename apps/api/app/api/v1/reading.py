@@ -8,7 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Request, Response
 from sqlalchemy import delete, func, or_, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_principal
@@ -86,7 +86,7 @@ async def discover(r: Reader = Depends(reader)) -> s.Discover:
         await db.scalars(
             select(Publication)
             .where(rule, Publication.featured)
-            .distinct(Publication.organization_id)
+            .ext(distinct_on(Publication.organization_id))
             .order_by(Publication.organization_id, newest)
             .limit(12)
         )

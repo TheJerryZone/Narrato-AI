@@ -12,7 +12,7 @@ import {
 describe("navigation", () => {
   it("defines fourteen unique rail destinations with valid environments", () => {
     expect(navigationItems).toHaveLength(14);
-    expect(new Set(navigationItems.map((item) => item.href)).size).toBe(13);
+    expect(new Set(navigationItems.map((item) => item.href)).size).toBe(14);
     expect(
       navigationItems.every((item) =>
         Object.hasOwn(ENVIRONMENT_LABELS, item.environment),
