@@ -360,6 +360,10 @@ def test_attach_replaces_only_its_own_tracks(client, sound):
     tracks = client.get(url).json()["reel"]["tracks"]
     assert len(tracks) == 2 and tracks[1]["clips"][0]["start"] == 0
     assert tracks[1]["clips"][0]["text"] == ""
+    other = client.post(base + "/motion", json={"reel": reel}).json()["id"]
+    assert attach(1, animation_id=other).status_code == 200
+    assert attach(3).status_code == 200
+    assert len(client.get(url).json()["reel"]["tracks"]) == 2
 
 
 def test_isolation_and_roles(client, sound, tenant_factory):
@@ -370,10 +374,16 @@ def test_isolation_and_roles(client, sound, tenant_factory):
     set_role(sound["tenant"], "viewer")
     speak = client.post(sound["path"] + "/speak", json={"lines": [line["id"]]})
     assert speak.status_code == 403
-    other = make_universe(client, tenant_factory())
+    outsider = tenant_factory("rival@narrato.test", "rival")
+    heard = f"/sound/recordings/{take}/audio"
+    headers = {"X-Narrato-Dev-User": outsider.email}
+    assert client.get(sound["path"], headers=headers).status_code == 404
+    assert client.get(sound["base"] + heard, headers=headers).status_code == 404
+    set_role(sound["tenant"], "owner")
+    other = make_universe(client, sound["tenant"], "Other")
     key = sound["path"].rsplit("/", 1)[1]
     assert client.get(f"{other}/sound/{key}").status_code == 404
-    assert client.get(f"{other}/sound/recordings/{take}/audio").status_code == 404
+    assert client.get(other + heard).status_code == 404
 
 
 def test_extraction_leaves_unknown_speakers_open():

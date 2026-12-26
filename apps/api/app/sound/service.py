@@ -543,7 +543,8 @@ async def attach(d: Desk, p: AudioProject, r: s.Attach) -> s.Attached:
             raise invalid("Choose a shot from this animation")
         at = 0
     # Sending to another animation leaves the earlier one as it was.
-    keep = [t for t in reel.tracks if str(t.id) not in p.animation_tracks]
+    own = {*p.animation_tracks, *(str(uuid5(p.id, str(t.id))) for t in mix.tracks)}
+    keep = [t for t in reel.tracks if str(t.id) not in own]
     sent = []
     for t in mix.tracks:
         if t.hidden or not t.clips:
