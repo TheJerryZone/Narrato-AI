@@ -1,3 +1,12 @@
+from app.models.animation import (
+    AnimationAssetLink,
+    AnimationProject,
+    AnimationVersion,
+    CharacterMotionProfile,
+    MotionFinding,
+    MotionGeneration,
+    RenderJob,
+)
 from app.models.architect import (
     AIGeneration,
     AISuggestion,
@@ -62,6 +71,13 @@ from app.models.visual import (
 from app.models.workspace import Workspace, WorkspaceMembership
 
 __all__ = [
+    "AnimationAssetLink",
+    "AnimationProject",
+    "AnimationVersion",
+    "CharacterMotionProfile",
+    "MotionFinding",
+    "MotionGeneration",
+    "RenderJob",
     "VisualProject",
     "StyleProfile",
     "VisualCut",

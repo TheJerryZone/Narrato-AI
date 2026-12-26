@@ -1,5 +1,6 @@
 """Universe assets API routes."""
 
+import asyncio
 from urllib.parse import quote
 from uuid import UUID
 
@@ -27,12 +28,12 @@ from app.models.enums import AssetKind
 from app.schemas.architect import AssetRead, AssetUpdate
 from app.schemas.common import API_ERROR_RESPONSES
 from app.universe.asset_service import (
-    MAX_ASSET_BYTES,
     delete_asset,
     get_asset,
     list_assets,
     update_asset,
     upload_asset,
+    upload_limit,
 )
 
 router = APIRouter(tags=["assets"], responses=API_ERROR_RESPONSES)
@@ -85,14 +86,15 @@ async def post_asset(
             429,
             headers={"Retry-After": str(limit_res.retry_after_s)},
         )
-    data = await file.read(MAX_ASSET_BYTES + 1)
+    declared = file.content_type or "application/octet-stream"
+    data = await file.read(upload_limit(declared) + 1)
     return await upload_asset(
         session,
         storage=request.app.state.storage,
         universe=access.universe,
         data=data,
         filename=file.filename,
-        content_type=file.content_type or "application/octet-stream",
+        content_type=declared,
         kind=kind,
         title=title,
         description=description,
@@ -142,7 +144,7 @@ async def read_asset_content(
     )
     require(access.workspace_access, PermissionKey.ASSETS_READ)
     asset = await get_asset(session, access.universe.id, asset_id)
-    data = request.app.state.storage.get(asset.storage_key)
+    data = await asyncio.to_thread(request.app.state.storage.get, asset.storage_key)
     headers = {
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",

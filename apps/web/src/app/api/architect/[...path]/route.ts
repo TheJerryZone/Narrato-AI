@@ -4,6 +4,7 @@ import { SESSION_COOKIE } from "@/lib/auth/constants";
 import { getApiBaseUrl } from "@/lib/env";
 
 const MAX_PROXY_BODY_BYTES = 11 * 1024 * 1024;
+const MAX_UPLOAD_BODY_BYTES = 61 * 1024 * 1024;
 
 const ALLOWED_PREFIXES = new Set([
   "universes",
@@ -97,7 +98,24 @@ async function proxy(
   const hasBody = !["GET", "HEAD"].includes(request.method);
   let body: Uint8Array | undefined;
   if (hasBody) {
-    const readResult = await readBoundedBody(request, MAX_PROXY_BODY_BYTES);
+    const upload = path.length === 3 && path[2] === "assets";
+    if (upload) {
+      // Confirm the session and universe before buffering a large file.
+      const allowed = await fetch(buildTargetUrl(path.slice(0, 2), "")!, {
+        headers,
+        cache: "no-store",
+      }).catch(() => null);
+      if (!allowed?.ok) {
+        return NextResponse.json(
+          { error: { code: "upload_refused", message: "This upload is not allowed" } },
+          { status: allowed?.status ?? 503 },
+        );
+      }
+    }
+    const readResult = await readBoundedBody(
+      request,
+      upload ? MAX_UPLOAD_BODY_BYTES : MAX_PROXY_BODY_BYTES,
+    );
     if (readResult === "too_large") {
       return NextResponse.json(
         { error: { code: "payload_too_large", message: "Request body exceeds size limit" } },

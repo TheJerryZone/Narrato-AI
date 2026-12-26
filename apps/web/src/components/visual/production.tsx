@@ -21,6 +21,7 @@ import { StoryBoard, FrameGenerator, Assistant, Guardian } from "./storyboard";
 import { ArtLab, Locks, Vault, History } from "./library";
 import { Composer } from "./composer";
 import { Publish } from "./publish";
+import { useUnsavedGuard } from "../use-unsaved-guard";
 import "./visual.css";
 
 export function Production({
@@ -123,67 +124,7 @@ export function Production({
       clearInterval(timer);
     };
   }, [path, running, busy]);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = true;
-    };
-    function leave(e: MouseEvent) {
-      if (
-        e.target instanceof Element &&
-        e.target.closest(
-          'a[href], [aria-label="Switch studio"] [role="option"]',
-        ) &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !confirm("Leave without saving this production draft?")
-      ) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }
-    const navigation = (window as Window & { navigation?: EventTarget })
-      .navigation;
-    let confirmed = false;
-    const address = window.location.href;
-    function traverse(e: Event) {
-      const event = e as Event & {
-        navigationType: string;
-        destination: { sameDocument: boolean; url: string };
-      };
-      if (
-        event.navigationType !== "traverse" ||
-        !event.destination.sameDocument ||
-        !event.cancelable ||
-        event.destination.url === address
-      )
-        return;
-      confirmed = confirm("Leave without saving this production draft?");
-      if (!confirmed) event.preventDefault();
-    }
-    function fallback(e: PopStateEvent) {
-      if (
-        window.location.href !== address &&
-        !confirmed &&
-        !confirm("Leave without saving this production draft?")
-      ) {
-        e.stopImmediatePropagation();
-        window.history.pushState(null, "", address);
-      }
-      confirmed = false;
-    }
-    navigation?.addEventListener("navigate", traverse);
-    window.addEventListener("popstate", fallback, true);
-    window.addEventListener("beforeunload", warn);
-    document.addEventListener("click", leave, true);
-    return () => {
-      navigation?.removeEventListener("navigate", traverse);
-      window.removeEventListener("popstate", fallback, true);
-      window.removeEventListener("beforeunload", warn);
-      document.removeEventListener("click", leave, true);
-    };
-  }, [dirty]);
+  useUnsavedGuard(dirty, "Leave without saving this production draft?");
   function change(delta: Partial<Board>) {
     if (!edit) return;
     undo((prev) => [...prev.slice(-59), board]);
