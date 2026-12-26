@@ -577,7 +577,7 @@ export function History({
                   <button
                     onClick={() => {
                       try {
-                        d.change(restorePart(b, older, p));
+                        d.change(restorePart(b, older, p, d.script));
                       } catch (e) {
                         alert((e as Error).message);
                         return;
@@ -595,7 +595,7 @@ export function History({
                   key={p.id}
                   onClick={() => {
                     try {
-                      d.change(restorePart(b, older, p));
+                      d.change(restorePart(b, older, p, d.script));
                     } catch (e) {
                       alert((e as Error).message);
                       return;

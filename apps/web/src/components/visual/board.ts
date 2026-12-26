@@ -176,6 +176,7 @@ export function restorePart(
   b: Board,
   old: Board,
   part: Panel | Page,
+  script: Desk["script"] = [],
 ): Partial<Board> {
   const page = "layers" in part ? part : null;
   const needs = new Set(page?.layers.map((l) => l.panel_id));
@@ -209,6 +210,31 @@ export function restorePart(
     looks.push(look);
   }
   const ids = new Set(incoming.map((p) => p.id));
+  if (looks.length !== b.looks.length) {
+    const times = new Map(script.map((s) => [s.id, s.moment]));
+    const moments = new Map(
+      b.scenes.map((s) => [
+        s.id,
+        s.moment ?? (s.section_id ? times.get(s.section_id) : null),
+      ]),
+    );
+    const restored = new Set(looks.slice(b.looks.length));
+    for (const shot of b.panels) {
+      if (ids.has(shot.id)) continue;
+      for (const c of shot.cast) {
+        if (c.look_id) continue;
+        const look = activeLook(
+          looks,
+          c.character_id,
+          moments.get(shot.scene_id),
+        );
+        if (look && restored.has(look))
+          throw Error(
+            `Restoring ${look.label} would change the appearance in “${shot.title}”. Assign an explicit look there first or restore the entire cut.`,
+          );
+      }
+    }
+  }
   const panels = b.panels.map((x) =>
     ids.has(x.id) ? incoming.find((p) => p.id === x.id)! : x,
   );

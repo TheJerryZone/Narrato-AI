@@ -284,6 +284,41 @@ it("restores a sheet with missing panel, scene and appearance dependencies", () 
   });
 });
 
+it("does not restore a shared appearance over another shot's automatic look", () => {
+  const old = board(),
+    current = board(),
+    sc = scene();
+  const shot = panel(sc.id),
+    other = panel(sc.id, "Other shot");
+  const look: Look = {
+    id: uid(),
+    character_id: "a",
+    label: "Winter",
+    references: [],
+    rules: "",
+  };
+  const actor = {
+    character_id: "a",
+    position: "",
+    costume: "",
+    gesture: "",
+    expression: "",
+  };
+  shot.cast = [{ ...actor, look_id: look.id }];
+  other.cast = [actor];
+  current.scenes = [sc];
+  current.panels = [other];
+  old.looks = [look];
+  expect(() => restorePart(current, old, shot)).toThrow("Other shot");
+  expect(current.looks).toEqual([]);
+  look.start = 10;
+  sc.section_id = uid();
+  const script = [{ id: sc.section_id, moment: 10 }] as Desk["script"];
+  expect(() => restorePart(current, old, shot, script)).toThrow("Other shot");
+  sc.moment = 0;
+  expect(restorePart(current, old, shot, script).looks).toEqual([look]);
+});
+
 it("grows a packed vertical sheet before placing another shot", () => {
   const p = arrange(newPage(true, 0), [panel("s")], 1);
   const next = appendLayer(p, "frame", { panel_id: "new" });
