@@ -319,7 +319,7 @@ export function trim(
     return {
       length,
       ...fades(c, length),
-      keys: c.keys.filter((k) => k.at <= length),
+      keys: length < c.length ? sliceKeys(c.keys, 0, length) : c.keys,
     };
   }
   const floor = media ? Math.max(0, c.start - c.offset) : 0;
@@ -415,6 +415,7 @@ export function addClip(r: Reel, kind: Track["kind"], c: Clip): Reel {
   const free = (t: Track) =>
     t.kind === kind &&
     !t.locked &&
+    !t.hidden &&
     t.clips.every(
       (x) => x.start + x.length <= c.start || x.start >= c.start + c.length,
     );

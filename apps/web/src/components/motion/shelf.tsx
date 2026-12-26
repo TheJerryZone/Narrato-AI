@@ -109,7 +109,10 @@ export function Shelf({
             items={productions
               .filter((p) => !p.archived_at)
               .map((p) => ({ id: p.id, name: p.title }))}
-            set={connect}
+            set={(id) => {
+              connect(id);
+              if (productions.find((p) => p.id === id)?.story_id) tell("");
+            }}
           />
           {!productions.find((p) => p.id === visual)?.story_id && (
             <Select

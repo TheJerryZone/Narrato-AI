@@ -93,6 +93,7 @@ describe("timeline edits", () => {
     const short = trim(video, "end", 1500, true);
     expect(short.length).toBe(500);
     valid(short.keys!, 500);
+    expect(sample(short.keys!, 500).x).toBeCloseTo(sample(video.keys, 500).x);
   });
   it("moves clips only onto unlocked tracks of a compatible kind", () => {
     const two = newTrack(newTrack(reel, "video"), "music");
@@ -103,6 +104,16 @@ describe("timeline edits", () => {
     );
     expect(findClip(moveClip(two, video.id, 0, music.id), video.id)!.track.kind).toBe(
       "video",
+    );
+  });
+  it("does not place new clips on a hidden track", () => {
+    const hidden = {
+      ...reel,
+      tracks: reel.tracks.map((t) => ({ ...t, hidden: true })),
+    };
+    const next = addClip(hidden, "video", clip("New", 9000, 500, { asset_id: "b" }));
+    expect(next.tracks.find((t) => t.clips.some((c) => c.title === "New"))!.hidden).toBe(
+      false,
     );
   });
   it("puts overlapping clips on separate tracks", () => {
@@ -291,6 +302,39 @@ describe("Motion Studio", () => {
       target: { value: "12" },
     });
     expect(screen.getByRole("button", { name: "Save before rendering" })).toBeDisabled();
+  });
+  it("approves a take with only the decision the API accepts", async () => {
+    const calls = open(
+      studio(reel, {
+        generations: [
+          {
+            id: "g",
+            version: 3,
+            kind: "image",
+            shot_id: null,
+            status: "pending",
+            provider: "x",
+            model: "x",
+            prompt: "",
+            settings: {},
+            attempts: 1,
+            error: null,
+            cost: null,
+            result_id: null,
+            created_at: "",
+          },
+        ],
+      }),
+    );
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    room(/Frame-to-Motion/);
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() =>
+      expect(calls.find(([u]) => u.endsWith("/generations/g/review"))?.[1]?.body).toBe(
+        '{"approve":true}',
+      ),
+    );
   });
   it("is read only without edit permission", async () => {
     open(studio(reel), { ...world.can, edit: false });

@@ -84,7 +84,10 @@ export function Motion({ d }: { d: Desk }) {
   }));
   const decide = (t: Take, approve: boolean) =>
     void d.action(async () => {
-      await post(d, `generations/${t.id}/review`, { approve });
+      await architectFetch(`${d.path}/generations/${t.id}/review`, {
+        method: "POST",
+        body: JSON.stringify({ approve }),
+      });
     }, true);
   return (
     <>
@@ -253,7 +256,7 @@ export function Motion({ d }: { d: Desk }) {
               ) : (
                 <p>Waiting for someone who can approve content.</p>
               )}
-              {d.world.can.review && d.edit && provider(d, "inspection")?.configured && (
+              {(d.world.can.review || d.edit) && provider(d, "inspection")?.configured && (
                 <button
                   onClick={() => {
                     void d.action(async () => {
@@ -351,7 +354,7 @@ export function Guardian({ d }: { d: Desk }) {
   const [advice, hear] = useState("");
   const hit = findClip(d.reel, d.clip);
   const look = hit && ["video", "image", "character", "background"].includes(hit.track.kind);
-  const allowed = d.edit && d.world.can.review && !d.dirty;
+  const allowed = (d.edit || d.world.can.review) && !d.dirty;
   const run = (data: object) =>
     void d.action(async () => {
       const reply = await post<Schema["InspectReply"]>(d, "inspect", data);
