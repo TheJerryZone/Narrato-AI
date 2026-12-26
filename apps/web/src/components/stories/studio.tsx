@@ -617,6 +617,7 @@ export function Studio({
             {room !== "review" && <Companion desk={desk} />}
             {room !== "brain" && (
               <Review
+                key={`${book.branch_id}:${book.head.id}:${item.id}`}
                 desk={desk}
                 notes={book.notes.filter((n) =>
                   room === "guardian"

@@ -73,6 +73,16 @@ function setup(edit = true) {
   return book;
 }
 describe("Writing desk", () => {
+  it("does not carry a replacement into a different review target", () => {
+    const book = setup();
+    fireEvent.click(screen.getByText("Review"));
+    fireEvent.click(screen.getByText("Suggest edit"));
+    expect(screen.getByText("Send suggestion")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Focus"), {
+      target: { value: book.items[2].id },
+    });
+    expect(screen.queryByText("Send suggestion")).toBeNull();
+  });
   it("supports undo, redo and a version-bound save", async () => {
     const book = setup();
     const mock = vi
