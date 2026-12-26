@@ -1,0 +1,137 @@
+from typing import Literal
+from uuid import UUID, uuid4
+
+from pydantic import Field, model_validator
+
+from app.stories.schemas import TextInput, Title
+from app.visual.schemas import ArtDirection, Color, Copy
+
+Ms = int
+TrackKind = Literal[
+    "video", "image", "character", "background", "effect", "dialogue", "sound", "music"
+]
+EffectKind = Literal[
+    "speed_lines",
+    "motion_blur",
+    "impact",
+    "energy",
+    "glow",
+    "smoke",
+    "dust",
+    "sparks",
+    "lightning",
+    "fire",
+    "rain",
+    "wind",
+    "particles",
+    "light",
+    "shake",
+]
+
+
+class Keyframe(TextInput):
+    at: Ms = Field(ge=0, le=600000)
+    x: float = Field(default=0, ge=-4, le=4)
+    y: float = Field(default=0, ge=-4, le=4)
+    scale: float = Field(default=1, ge=0.05, le=8)
+    rotation: float = Field(default=0, ge=-360, le=360)
+    opacity: float = Field(default=1, ge=0, le=1)
+    ease: Literal["linear", "in", "out", "in_out", "hold"] = "in_out"
+
+
+class Clip(TextInput):
+    id: UUID = Field(default_factory=uuid4)
+    title: Title
+    shot_id: UUID | None = None
+    asset_id: UUID | None = None
+    character_id: UUID | None = None
+    effect: EffectKind | None = None
+    text: Copy = ""
+    start: Ms = Field(ge=0, le=600000)
+    length: Ms = Field(ge=40, le=600000)
+    offset: Ms = Field(default=0, ge=0, le=3600000)
+    depth: float = Field(default=1, ge=0, le=2)
+    intensity: float = Field(default=0.5, ge=0, le=1)
+    volume: float = Field(default=1, ge=0, le=2)
+    color: Color = "#ffffff"
+    fade_in: Ms = Field(default=0, ge=0, le=10000)
+    fade_out: Ms = Field(default=0, ge=0, le=10000)
+    keys: list[Keyframe] = Field(default_factory=list, max_length=120)
+
+    @model_validator(mode="after")
+    def ordered(self) -> "Clip":
+        times = [k.at for k in self.keys]
+        if times != sorted(set(times)) or any(t > self.length for t in times):
+            raise ValueError("Keyframes must be unique, ordered and inside the clip")
+        if self.fade_in + self.fade_out > self.length:
+            raise ValueError("Fades must fit inside the clip")
+        return self
+
+
+class Track(TextInput):
+    id: UUID = Field(default_factory=uuid4)
+    title: Title
+    kind: TrackKind
+    hidden: bool = False
+    locked: bool = False
+    clips: list[Clip] = Field(default_factory=list, max_length=300)
+
+
+class Shot(TextInput):
+    id: UUID = Field(default_factory=uuid4)
+    title: Title
+    scene: Title = "Scene 01"
+    panel_id: UUID | None = None
+    action: Copy = ""
+    expression: Copy = ""
+    environment: Copy = ""
+    dialogue: Copy = ""
+    framing: Copy = "Medium shot"
+    camera: Copy = "Static"
+    transition: Literal["cut", "fade", "flash", "wipe"] = "cut"
+    duration: Ms = Field(default=3000, ge=40, le=120000)
+    characters: list[UUID] = Field(default_factory=list, max_length=30)
+
+
+class Reel(TextInput):
+    title: Title
+    description: Copy = ""
+    technique: Title
+    style_mode: Literal[
+        "manga", "color_manga", "manhwa", "manhua", "anime", "western", "custom"
+    ] = "manga"
+    direction: ArtDirection = Field(default_factory=ArtDirection)
+    width: int = Field(default=1280, ge=240, le=1920, multiple_of=2)
+    height: int = Field(default=720, ge=240, le=1920, multiple_of=2)
+    fps: Literal[12, 24, 25, 30] = 24
+    background: Color = "#05060a"
+    shots: list[Shot] = Field(default_factory=list, max_length=300)
+    camera: list[Keyframe] = Field(default_factory=list, max_length=600)
+    tracks: list[Track] = Field(default_factory=list, max_length=40)
+
+    @model_validator(mode="after")
+    def consistent(self) -> "Reel":
+        ids = [
+            *(x.id for x in self.shots),
+            *(t.id for t in self.tracks),
+            *(c.id for t in self.tracks for c in t.clips),
+        ]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Shot, track and clip IDs must be unique")
+        shots = {x.id for x in self.shots}
+        times = [k.at for k in self.camera]
+        if times != sorted(set(times)):
+            raise ValueError("Camera keyframes must be unique and ordered")
+        for track in self.tracks:
+            for clip in track.clips:
+                if clip.shot_id and clip.shot_id not in shots:
+                    raise ValueError("Clip refers to a missing shot")
+                if (track.kind == "effect") != (clip.effect is not None):
+                    raise ValueError("Effects belong on effect tracks")
+                if track.kind not in ("effect", "dialogue") and not clip.asset_id:
+                    raise ValueError("Media clips need an asset")
+                if clip.start + clip.length > 600000:
+                    raise ValueError("Timelines are limited to ten minutes")
+        if len(self.model_dump_json()) > 4_000_000:
+            raise ValueError("Animation project is too large")
+        return self
