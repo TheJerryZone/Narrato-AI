@@ -357,6 +357,12 @@ async def clear_history(r: Reader = Depends(member)) -> None:
     await r.db.commit()
 
 
+@router.delete("/library/bookmarks", status_code=204)
+async def clear_bookmarks(r: Reader = Depends(member)) -> None:
+    await r.db.execute(delete(Bookmark).where(Bookmark.user_id == r.id))
+    await r.db.commit()
+
+
 @router.delete("/library/bookmarks/{key}", status_code=204)
 async def remove_bookmark(key: UUID, r: Reader = Depends(member)) -> None:
     await r.db.execute(

@@ -99,7 +99,8 @@ export function Library({ data }: { data: Schema["Library"] }) {
             <Row key={h.chapter_id} item={h} />
           ))}
         </ul>
-        {data.history.length > 0 && (
+        <p>Chapters a creator has withdrawn are kept but not listed. Clearing removes them too.</p>
+        <div className="rd-tools">
           <button
             onClick={() =>
               confirm("Clear your reading history and saved places?") &&
@@ -108,7 +109,15 @@ export function Library({ data }: { data: Schema["Library"] }) {
           >
             Clear history
           </button>
-        )}
+          <button
+            onClick={() =>
+              confirm("Remove every bookmark and saved work?") &&
+              void run(() => readingFetch("library/bookmarks", "DELETE"), "Bookmarks removed")
+            }
+          >
+            Remove all bookmarks
+          </button>
+        </div>
       </section>
       <section className="rd-list">
         <h2>Privacy and settings</h2>

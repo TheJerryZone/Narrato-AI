@@ -281,6 +281,8 @@ def test_progress_library_and_real_analytics(client, book, desk):
     ok(client.delete(READING + "/library/history", headers=fan), 204)
     ok(client.put(url, json=dict(position=0.5), headers=fan), 204)
     assert ok(client.get(READING + "/library", headers=fan))["history"] == []
+    ok(client.delete(READING + "/library/bookmarks", headers=fan), 204)
+    assert ok(client.get(READING + "/library", headers=fan))["bookmarks"] == []
     assert client.get(READING + "/library", headers=NOBODY).status_code == 401
 
 
