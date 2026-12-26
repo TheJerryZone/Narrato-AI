@@ -18,6 +18,19 @@ const pages = () =>
     "Sea",
   );
 describe("Manuscript exchange", () => {
+  it("keeps chapter continuations before child scenes even in chapter-only exports", () => {
+    const items = importText(
+      "## One\n" + "x".repeat(500000) + "End of chapter\n### Night\nAt sea.",
+      "Sea",
+    );
+    for (const chapter of [undefined, items[0]]) {
+      const text = manuscript(items, "md", chapter);
+      expect(text).toContain("End of chapter");
+      expect(text.indexOf("At sea.")).toBeGreaterThan(
+        text.indexOf("End of chapter"),
+      );
+    }
+  });
   it("moves a standalone scene past a chapter and its children", () => {
     const scene = section("scene", "Prologue");
     const items = [scene, ...pages()];

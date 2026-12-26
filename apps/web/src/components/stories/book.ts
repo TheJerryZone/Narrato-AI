@@ -272,7 +272,8 @@ export function importText(text: string, title: string): Item[] {
       const next = {
         ...item,
         id: crypto.randomUUID(),
-        title: `${item.title.slice(0, 220)} · ${parts.length + 1}`,
+        parent_id: item.kind === "chapter" ? item.id : item.parent_id,
+        title: `${Array.from(item.title).slice(0, 220).join("")} · ${parts.length + 1}`,
         body: current.body.slice(end),
       };
       current.body = current.body.slice(0, end);
