@@ -18,6 +18,17 @@ const pages = () =>
     "Sea",
   );
 describe("Manuscript exchange", () => {
+  it("preserves a split paragraph after edits without separating a split word", () => {
+    const items = importText("x".repeat(499999) + "\nNext.", "Novel");
+    items[0].body = "New paragraph.";
+    for (const format of ["txt", "md", "fountain"] as const) {
+      expect(manuscript(items, format)).toContain("New paragraph.\n\nNext.");
+    }
+    const unbroken = "x".repeat(499999) + "word";
+    expect(
+      manuscript(importText(unbroken, "Novel"), "txt").endsWith("word\n"),
+    ).toBe(true);
+  });
   it("does not parse leading periods as forced scenes outside Fountain", () => {
     expect(importText("## One\n.Keep the punctuation", "Sea")[0].body).toBe(
       ".Keep the punctuation\n",

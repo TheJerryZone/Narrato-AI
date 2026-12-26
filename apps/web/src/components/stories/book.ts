@@ -276,7 +276,12 @@ export function importText(
       const next = {
         ...item,
         id: crypto.randomUUID(),
-        style: item.kind === "chapter" ? "Continuation" : item.style,
+        style:
+          item.kind !== "chapter"
+            ? item.style
+            : current.body[end - 1] === "\n"
+              ? "Continuation"
+              : "Inline continuation",
         parent_id: item.kind === "chapter" ? item.id : item.parent_id,
         title: `${Array.from(item.title).slice(0, 220).join("")} · ${parts.length + 1}`,
         body: current.body.slice(end),
@@ -303,11 +308,17 @@ export function manuscript(
     if (
       last &&
       page.kind === "chapter" &&
-      page.style === "Continuation" &&
+      (page.style === "Continuation" || page.style === "Inline continuation") &&
       page.parent_id === last.id &&
       !page.dialogue
     ) {
-      last.body += page.body;
+      const paragraphBreak =
+        page.style === "Continuation" &&
+        last.body &&
+        page.body &&
+        !last.body.endsWith("\n") &&
+        !page.body.startsWith("\n");
+      last.body += (paragraphBreak ? "\n\n" : "") + page.body;
     } else {
       pages.push({ ...page });
     }
