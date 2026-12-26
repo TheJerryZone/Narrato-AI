@@ -1,4 +1,5 @@
 "use client";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -320,9 +321,9 @@ export function Studio({
     if (order) void run({ action: "order", order, note: `Moved ${i.title}` });
   }
   const proposals = pending.filter((n) => n.item_id === item.id);
-  return (
+  const studio = (
     <div
-      className={`ns page-shell ${focus ? "ns-focus" : ""}`}
+      className={`ns ${focus ? "ns-focus" : "page-shell"}`}
       data-room={room}
     >
       {!focus && (
@@ -653,4 +654,5 @@ export function Studio({
       </div>
     </div>
   );
+  return focus ? createPortal(studio, document.body) : studio;
 }
