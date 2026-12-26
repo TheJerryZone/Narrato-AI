@@ -654,6 +654,38 @@ def cite(raw: Any, context: CharacterContext) -> list[dict[str, str]]:
     return [{"id": str(key), "name": value} for key, value in found.items()]
 
 
+MEMORY_ANSWER_KINDS = {
+    TruthStatus.AI_SUGGESTION: "unapproved",
+    TruthStatus.UNVERIFIED: "unapproved",
+    TruthStatus.FALSE_MEMORY: "belief",
+    TruthStatus.BELIEF: "belief",
+    TruthStatus.SECRET: "secret",
+}
+
+
+def established_kind(
+    kind: str,
+    references: list[dict[str, str]],
+    context: CharacterContext,
+    *,
+    what_happened: bool,
+) -> str:
+    """A claim resting on a memory is only as certain as that memory."""
+    cited = {reference["id"] for reference in references}
+    statuses = {
+        m.truth_status
+        for d in context.dossiers
+        for m in d.memories
+        if str(m.id) in cited
+        and not (
+            what_happened
+            and m.actual_truth
+            and m.truth_status in (TruthStatus.FALSE_MEMORY, TruthStatus.BELIEF)
+        )
+    }
+    return next((k for s, k in MEMORY_ANSWER_KINDS.items() if s in statuses), kind)
+
+
 async def ask_character(
     session: AsyncSession,
     *,
@@ -675,7 +707,10 @@ async def ask_character(
             f"{context.to_prompt()}\n\nTASK: Answer the question about "
             f"{context.dossiers[0].entity.name} in short parts. Mark each part with the kind of "
             "knowledge it rests on: fact, belief, secret, history, unapproved (drafts and unverified "
-            "records), or ai_suggestion (your own inference). List the ids you relied on. If the "
+            "records), or ai_suggestion (your own inference). What the character wrongly or "
+            "privately holds true is belief, even when you word it as 'they believe'. Put a belief and "
+            "what really happened in separate parts, and set what_happened to true only on a part that "
+            "states what really happened. List the ids you relied on, including memory ids. If the "
             f"records do not answer it, say so.\n\nCREATOR INPUT:\n{payload.question}"
         ),
         schema=record(
@@ -685,6 +720,7 @@ async def ask_character(
                         {
                             "kind": choice(ANSWER_KINDS),
                             "text": text(),
+                            "what_happened": {"type": "boolean"},
                             "reference_ids": many(text()),
                         }
                     )
@@ -709,6 +745,13 @@ async def ask_character(
             kind not in ("ai_suggestion", "unapproved") and not references
         ):
             kind = "ai_suggestion"
+        if kind in ("fact", "history"):
+            kind = established_kind(
+                kind,
+                references,
+                context,
+                what_happened=item.get("what_happened") is True,
+            )
         parts.append(AnswerPart(kind=kind, text=body, references=references))
     if not parts:
         await fail_empty(session, generation, [])

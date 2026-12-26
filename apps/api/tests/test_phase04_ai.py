@@ -245,6 +245,53 @@ def test_answers_never_present_uncited_claims_as_fact(
     assert "He was forced" in ai.prompt
 
 
+@pytest.mark.parametrize(
+    ("truth_status", "what_happened", "expected"),
+    [
+        ("canon", False, "fact"),
+        ("false_memory", False, "belief"),
+        ("false_memory", True, "fact"),
+        ("belief", False, "belief"),
+        ("secret", True, "secret"),
+        ("unverified", True, "unapproved"),
+    ],
+)
+def test_answers_are_only_as_certain_as_the_memory_they_cite(
+    client: TestClient,
+    world: tuple[Tenant, str],
+    ai: Scripted,
+    truth_status: str,
+    what_happened: bool,
+    expected: str,
+) -> None:
+    _, base = world
+    cid = make_character(client, base, "Mira")["entity"]["id"]
+    url = f"{base}/characters/{cid}"
+    memory = client.post(
+        f"{url}/memories",
+        json={
+            "title": "River",
+            "content": "A dragon saved her",
+            "category": "childhood",
+            "truth_status": truth_status,
+            "actual_truth": "A ferryman saved her",
+        },
+    )
+    assert memory.status_code == 201, memory.text
+    ai.reply = {
+        "parts": [
+            {
+                "kind": "fact",
+                "text": "Saved from the river",
+                "what_happened": what_happened,
+                "reference_ids": [cid, memory.json()["id"]],
+            }
+        ]
+    }
+    res = client.post(f"{url}/ask", json={"question": "Who saved her?"})
+    assert [p["kind"] for p in res.json()["parts"]] == [expected]
+
+
 def test_dialogue_and_scenes_wait_for_approval(
     client: TestClient, world: tuple[Tenant, str], ai: Scripted
 ) -> None:
