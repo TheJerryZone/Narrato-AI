@@ -29,9 +29,9 @@ function invitationErrorMessage(error: unknown): string {
 export default async function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; invitation_token?: string; token?: string }>;
+  searchParams: Promise<{ next?: string; invitation_token?: string; token?: string; as?: string }>;
 }) {
-  const { next, invitation_token, token } = await searchParams;
+  const { next, invitation_token, token, as } = await searchParams;
   const safeNext = safeInternalPath(next);
   const invitationToken = invitation_token ?? token;
 
@@ -79,6 +79,18 @@ export default async function RegisterPage({
         }
       >
         <FormAlert tone="error">{message}</FormAlert>
+      </AuthPanel>
+    );
+  }
+
+  if (as === "reader") {
+    return (
+      <AuthPanel
+        eyebrow="Read on Narrato"
+        title="Create a reader account"
+        description="Keep your place, save bookmarks and follow creators. You can open a studio later."
+      >
+        <RegisterForm reader next={safeNext} />
       </AuthPanel>
     );
   }
