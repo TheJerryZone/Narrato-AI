@@ -36,11 +36,33 @@ from app.models.identity import (
 from app.models.invitation import Invitation
 from app.models.organization import Organization, OrganizationMembership
 from app.models.rbac import Permission, Role, RolePermission
+from app.models.story import (
+    AIWritingSession,
+    NarrativeBranch,
+    SectionEntity,
+    SectionRevision,
+    Story,
+    StoryApproval,
+    StoryComment,
+    StoryConsistencyReport,
+    StorySuggestion,
+    StoryVersion,
+)
 from app.models.universe import Universe, UniverseMembership
 from app.models.user import User
 from app.models.workspace import Workspace, WorkspaceMembership
 
 __all__ = [
+    "Story",
+    "NarrativeBranch",
+    "StoryVersion",
+    "SectionRevision",
+    "SectionEntity",
+    "AIWritingSession",
+    "StoryComment",
+    "StoryApproval",
+    "StorySuggestion",
+    "StoryConsistencyReport",
     "AIGeneration",
     "AISuggestion",
     "AtlasFeature",

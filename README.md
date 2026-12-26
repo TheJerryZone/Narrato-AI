@@ -159,12 +159,21 @@ The API trusts `X-Narrato-Client-IP` and `X-Narrato-Client-User-Agent` when pres
 
 ## Current status
 
-- Sign-in, organizations, RBAC, invitations, the Universe Architect and the Character Intelligence Engine are available in the API and web app.
+- Sign-in, organizations, RBAC, invitations, the Universe Architect, Character Intelligence and the Narrative Studio are available in the API and web app.
 - Gemini is the only AI provider. AI output stays a proposal until someone approves it.
 - Image generation has not succeeded against the live provider, because the key used had no image quota. Reference uploads work without it.
 - Voice profiles and dialogue are text only.
 - The S3 backend has not been tested against a real bucket.
-- Story drafting, canon intelligence, simulation, studio, IP expansion and analytics workflows are not available yet.
+- Standalone canon intelligence, simulation, studio management, IP expansion and analytics workflows are not available yet.
+
+## Narrative Studio
+
+Open **Narrative Studio** or select it inside a universe. Choose **New story** to create a brief or import UTF-8 text, Markdown, Fountain text or a Narrato story JSON export. The file picker accepts up to 10 MiB. Use structured JSON to preserve the full working cut, including non-manuscript material. Referenced universe entities must exist in the destination. Universe export and story export are separate.
+
+- Each branch has its own ordered manifest of immutable section revisions. Autosaves write a changed section, not a second copy of every chapter. A stale branch version returns 409: download the unsaved draft before reloading. Checkpoints and restored revisions never erase older cuts.
+- Author and co-writer use the existing Writer role. Reviewers can discuss and propose edits. Approval and promotion require `content.approve`. A new edit is a draft, not an inherited sign-off. Collaboration is asynchronous.
+- Writing assistance uses the configured text provider. Each brief controls the excerpt budget (2,000–24,000 approximate tokens, estimated at three characters per token; instructions and selection are separate). Context is selective, not an exhaustive audit. The Guardian can check chronology, repeated scenes and plot links without a provider.
+- The writing workspace is plain text. Markdown and Fountain downloads use a heading/scene subset, not a full typesetting or publishing pipeline. Append a chosen ending as a scene to include it in the manuscript. Revision logs and individual snapshots download separately.
 
 ## Legacy prototype
 

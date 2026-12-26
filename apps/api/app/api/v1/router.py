@@ -12,6 +12,7 @@ from app.api.v1.invitations import router as invitations_router
 from app.api.v1.me import router as me_router
 from app.api.v1.members import router as members_router
 from app.api.v1.organizations import router as organizations_router
+from app.api.v1.stories import router as stories_router
 from app.api.v1.transfer import router as transfer_router
 from app.api.v1.universes import router as universes_router
 
@@ -29,4 +30,5 @@ router.include_router(transfer_router)
 router.include_router(characters_router)
 router.include_router(character_ai_router)
 router.include_router(ai_router)
+router.include_router(stories_router)
 router.include_router(activity_router)
