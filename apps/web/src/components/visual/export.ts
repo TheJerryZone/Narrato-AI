@@ -40,7 +40,7 @@ export async function output(
   character: string,
   slice: number,
 ) {
-  await document.fonts.ready;
+  await document.fonts?.ready;
   const { board: b, world } = d;
   const canvas = document.createElement("canvas");
   const files: Record<string, Uint8Array> = {};
@@ -215,10 +215,7 @@ export async function output(
       }
     }
   }
-  if (pdf) {
-    if (!pdf.getPageCount()) throw Error("Nothing to export for this target.");
-    add("production.pdf", await pdf.save());
-  }
+  if (pdf?.getPageCount()) add("production.pdf", await pdf.save());
   if (target === "Full project" || target === "Asset collection") {
     const ids = new Set([
       ...b.direction.references,
@@ -245,11 +242,11 @@ export async function output(
       if (optional.has(id) && res.status === 404) continue;
       if (!res.ok) throw Error("Missing or unavailable artwork.");
       ids.add(id);
-      const blob = await res.blob();
-      const ext = blob.type.split("/")[1];
+      const ext =
+        res.headers.get("content-type")?.split(";")[0].split("/")[1] || "";
       if (!["jpeg", "webp", "gif", "png"].includes(ext))
         throw Error("Invalid image response");
-      add(`assets/${id}.${ext}`, new Uint8Array(await blob.arrayBuffer()));
+      add(`assets/${id}.${ext}`, new Uint8Array(await res.arrayBuffer()));
     }
     if (target === "Full project")
       add(

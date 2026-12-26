@@ -9,6 +9,7 @@ import {
   scene,
   uid,
   type Look,
+  type Desk,
   type Studio,
   type World,
 } from "./board";
@@ -22,6 +23,7 @@ import {
   slices,
 } from "./layout";
 import { wrapText } from "./draw";
+import { output } from "./export";
 import { Production } from "./production";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 afterEach(() => vi.unstubAllGlobals());
@@ -293,4 +295,26 @@ it("grows a packed vertical sheet before placing another shot", () => {
       "frame",
     ),
   ).toThrow();
+});
+
+it("packages an art-only project in PDF mode without deleted optional takes", async () => {
+  const b = board();
+  b.vault.push({ asset_id: "asset", category: "Concept", notes: "" });
+  const d = {
+    board: b,
+    world: { id: "u" },
+    studio: { jobs: [{ result_id: "gone" }] },
+    assets: [],
+  } as unknown as Desk;
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      new Response("image", { headers: { "Content-Type": "image/png" } }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  vi.stubGlobal("fetch", fetch);
+  const result = await output(d, "Full project", "PDF", 1, "", 1280);
+  expect(result.filename).toBe("production.zip");
+  expect(result.blob.size).toBeGreaterThan(100);
+  expect(fetch).toHaveBeenCalledTimes(2);
 });
