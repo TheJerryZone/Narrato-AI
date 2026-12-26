@@ -476,3 +476,26 @@ def test_characters_survive_export_and_import(
     assert restored["variants"][0]["name"] == "Old Mira"
     scene = client.get(f"{copy}/interactions").json()[0]
     assert scene["transcript"][0]["speaker_id"] == ids["Mira"]
+
+
+def test_export_survives_deleted_links_and_cast(
+    client: TestClient, world: tuple[Tenant, str], ai: Scripted
+) -> None:
+    tenant, base = world
+    mira = make_character(client, base, "Mira")["entity"]["id"]
+    place = make_entity(client, base, "world", "Vespera")
+    client.post(
+        f"{base}/characters/{mira}/memories",
+        json={
+            "title": "Flood",
+            "content": "x",
+            "category": "childhood",
+            "location_entity_id": place,
+        },
+    )
+    assert client.delete(f"{base}/entities/{place}").status_code in (200, 204)
+
+    doc = client.get(f"{base}/export").json()
+    target = f"/api/v1/workspaces/{tenant.workspace_id}/universes/import"
+    imported = client.post(target, json=doc)
+    assert imported.status_code == 201, imported.text

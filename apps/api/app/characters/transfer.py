@@ -3,7 +3,7 @@
 from typing import Any
 from uuid import UUID
 
-from pydantic import Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -122,7 +122,24 @@ async def export_characters(
             .order_by(UniverseEntity.created_at)
         )
     )
-    live = {character.id for character in characters}
+    live = set(
+        await session.scalars(
+            select(UniverseEntity.id).where(
+                UniverseEntity.universe_id == universe.id,
+                UniverseEntity.deleted_at.is_(None),
+            )
+        )
+    )
+
+    def linked[T: BaseModel](schema: type[T], row: object) -> T:
+        """Links to deleted records are dropped: their targets are not exported."""
+        dead = {
+            field: None
+            for field in LINK_TYPES
+            if getattr(row, field, None) is not None and getattr(row, field) not in live
+        }
+        return read_row(schema, row, **dead)
+
     dossiers = []
     for character in characters:
         d = await get_dossier(session, universe, character)
@@ -130,14 +147,14 @@ async def export_characters(
             CharacterExport(
                 character_id=character.id,
                 profile=read_row(ProfileSections, d.profile),
-                memories=[read_row(MemoryWrite, m) for m in d.memories],
-                abilities=[read_row(AbilityWrite, a) for a in d.abilities],
+                memories=[linked(MemoryWrite, m) for m in d.memories],
+                abilities=[linked(AbilityWrite, a) for a in d.abilities],
                 goals=[read_row(GoalWrite, g) for g in d.goals],
                 arcs=[
                     read_row(
                         ArcExport,
                         arc,
-                        states=[read_row(StateExport, state) for state in arc.states],
+                        states=[linked(StateExport, state) for state in arc.states],
                     )
                     for arc in d.arcs
                 ],
