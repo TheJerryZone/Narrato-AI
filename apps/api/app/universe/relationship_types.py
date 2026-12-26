@@ -19,6 +19,8 @@ class RelationshipTypeSpec:
 
 E = EntityType
 CIV = frozenset({E.CIVILIZATION, E.CULTURE})
+CHAR = frozenset({E.CHARACTER})
+CIV_OR_CHAR = CIV | CHAR
 ALL_PLACES_PLUS_CIV = PLACE_TYPES | frozenset({E.CIVILIZATION})
 EVENT = frozenset({E.HISTORICAL_EVENT})
 
@@ -26,10 +28,10 @@ RELATIONSHIP_TYPES: dict[str, RelationshipTypeSpec] = {
     spec.key: spec
     for spec in (
         RelationshipTypeSpec(
-            "alliance", "Alliance", None, False, False, target_types=CIV
+            "alliance", "Alliance", None, False, False, target_types=CIV_OR_CHAR
         ),
         RelationshipTypeSpec(
-            "rivalry", "Rivalry", None, False, False, target_types=CIV
+            "rivalry", "Rivalry", None, False, False, target_types=CIV_OR_CHAR
         ),
         RelationshipTypeSpec("war", "War", None, False, False, target_types=CIV),
         RelationshipTypeSpec(
@@ -127,6 +129,37 @@ RELATIONSHIP_TYPES: dict[str, RelationshipTypeSpec] = {
             "bound_by", "Bound by", "Binds", True, False, None, frozenset({E.RULE})
         ),
         RelationshipTypeSpec("member_of", "Member of", "Member", True, False),
+        *(
+            RelationshipTypeSpec(key, label, None, False, False, CHAR, CHAR)
+            for key, label in (
+                ("family", "Family"),
+                ("friendship", "Friendship"),
+                ("romance", "Romance"),
+                ("professional", "Professional"),
+                ("complicated", "Complicated"),
+            )
+        ),
+        *(
+            RelationshipTypeSpec(key, label, inverse, True, False, CHAR, CHAR)
+            for key, label, inverse in (
+                ("hatred", "Hates", "Hated by"),
+                ("mentorship", "Mentors", "Mentored by"),
+                ("loyalty", "Loyal to", "Has the loyalty of"),
+                ("betrayal", "Betrayed", "Betrayed by"),
+            )
+        ),
+        RelationshipTypeSpec(
+            "born_in", "Born in", "Birthplace of", True, False, CHAR, PLACE_TYPES
+        ),
+        RelationshipTypeSpec(
+            "is_species",
+            "Species",
+            "Member of species",
+            True,
+            False,
+            CHAR,
+            frozenset({E.SPECIES}),
+        ),
         RelationshipTypeSpec("custom", "Custom", None, True, True),
     )
 }

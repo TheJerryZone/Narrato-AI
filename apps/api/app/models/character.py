@@ -483,6 +483,7 @@ class CharacterConsistencyFinding(
         JSONB, nullable=False, server_default=EMPTY_LIST
     )
     correction: Mapped[str | None] = mapped_column(Text, nullable=True)
+    proposed_change: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     status: Mapped[FindingStatus] = mapped_column(
         enum_type(FindingStatus, "finding_status"),
         nullable=False,

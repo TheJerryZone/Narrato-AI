@@ -908,6 +908,11 @@ def upgrade() -> None:
         ),
         sa.Column("correction", sa.Text(), nullable=True),
         sa.Column(
+            "proposed_change",
+            postgresql.JSONB(astext_type=sa.Text()),
+            nullable=True,
+        ),
+        sa.Column(
             "status",
             sa.Enum(
                 "open",
