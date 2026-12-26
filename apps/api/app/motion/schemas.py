@@ -1,4 +1,5 @@
-from typing import Literal
+from datetime import datetime
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from pydantic import Field, model_validator
@@ -135,3 +136,153 @@ class Reel(TextInput):
         if len(self.model_dump_json()) > 4_000_000:
             raise ValueError("Animation project is too large")
         return self
+
+
+class ReelStart(TextInput):
+    reel: Reel
+    visual_project_id: UUID | None = None
+    story_id: UUID | None = None
+
+
+class Expected(TextInput):
+    version: int = Field(ge=1)
+
+
+class ReelSave(Expected):
+    reel: Reel
+    note: Title = "Edited animation"
+
+
+class ReelCard(Expected):
+    id: UUID
+    title: str
+    technique: str
+    visual_project_id: UUID | None
+    story_id: UUID | None
+    source_id: UUID | None
+    archived_at: datetime | None
+    updated_at: datetime
+
+
+class ReelCut(Expected):
+    note: str
+    author_id: UUID | None
+    created_at: datetime
+
+
+class GenerationRead(Expected):
+    id: UUID
+    kind: str
+    shot_id: UUID | None
+    status: str
+    provider: str
+    model: str
+    prompt: str
+    settings: dict[str, Any]
+    attempts: int
+    error: str | None
+    cost: str | None
+    result_id: UUID | None
+    created_at: datetime
+
+
+class RenderRead(Expected):
+    id: UUID
+    status: str
+    settings: dict[str, Any]
+    progress: int
+    attempts: int
+    error: str | None
+    size: int | None
+    created_at: datetime
+
+
+class FindingRead(Expected):
+    id: UUID
+    shot_id: UUID | None
+    clip_id: UUID | None
+    at_ms: int | None
+    evidence: str
+    remedy: str
+    origin: str
+    status: str
+
+
+class FindingInput(Expected):
+    shot_id: UUID | None = None
+    clip_id: UUID | None = None
+    at_ms: Ms | None = Field(default=None, ge=0, le=600000)
+    evidence: Copy = Field(min_length=1)
+    remedy: Copy = "Review against the approved reference"
+
+
+class MotionDecision(Expected):
+    action: Literal["dismiss", "accept", "correct", "archive", "reopen"]
+    target: UUID | None = None
+
+
+class SheetView(TextInput):
+    view: Literal[
+        "front",
+        "side",
+        "three_quarter",
+        "back",
+        "expression",
+        "action",
+        "outfit",
+        "transformation",
+    ]
+    label: Title
+    reference_id: UUID
+
+
+class ModelSheet(TextInput):
+    notes: Copy = ""
+    views: list[SheetView] = Field(default_factory=list, max_length=60)
+
+
+class MotionPreset(TextInput):
+    id: UUID = Field(default_factory=uuid4)
+    title: Title
+    movement: Literal[
+        "idle",
+        "walking",
+        "running",
+        "jumping",
+        "fighting",
+        "turning",
+        "talking",
+        "laughing",
+        "crying",
+        "shouting",
+        "reaction",
+        "custom",
+    ]
+    start_pose: Copy = ""
+    end_pose: Copy = ""
+    expression: Copy = ""
+    body: Copy = ""
+    intensity: float = Field(default=0.5, ge=0, le=1)
+    duration: Ms = Field(default=2000, ge=40, le=120000)
+    keys: list[Keyframe] = Field(default_factory=list, max_length=120)
+
+
+class ProfileInput(TextInput):
+    character_id: UUID
+    title: Title
+    model_sheet: ModelSheet = Field(default_factory=ModelSheet)
+    motions: list[MotionPreset] = Field(default_factory=list, max_length=60)
+
+
+class ProfileRead(ProfileInput):
+    id: UUID
+
+
+class MotionStudio(TextInput):
+    project: ReelCard
+    reel: Reel
+    cuts: list[ReelCut]
+    generations: list[GenerationRead]
+    renders: list[RenderRead]
+    findings: list[FindingRead]
+    profiles: list[ProfileRead]

@@ -9,6 +9,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, NotFoundError, PermissionDeniedError
+from app.models.animation import AnimationAssetLink
 from app.models.architect import AtlasMap, UniverseAsset
 from app.models.enums import AssetKind
 from app.models.universe import Universe
@@ -19,6 +20,14 @@ from app.storage.base import AssetStorage
 from app.universe.service import get_entity
 
 MAX_ASSET_BYTES = 10 * 1024 * 1024
+MAX_MEDIA_BYTES = 60 * 1024 * 1024
+MEDIA_TYPES = {
+    "video/mp4",
+    "video/webm",
+    "audio/mpeg",
+    "audio/wav",
+    "audio/ogg",
+}
 
 ALLOWED_TYPES = {
     "image/png",
@@ -28,15 +37,47 @@ ALLOWED_TYPES = {
     "application/pdf",
     "text/plain",
     "text/markdown",
-}
+} | MEDIA_TYPES
+
+
+def upload_limit(content_type: str) -> int:
+    declared = content_type.split(";", 1)[0].strip().lower()
+    media = declared in MEDIA_TYPES or declared in ("audio/x-wav", "audio/mp3")
+    return MAX_MEDIA_BYTES if media else MAX_ASSET_BYTES
+
+
+def _is_media(data: bytes, declared: str) -> bool:
+    match declared:
+        case "video/mp4":
+            return data[4:8] == b"ftyp"
+        case "video/webm":
+            return data.startswith(b"\x1a\x45\xdf\xa3")
+        case "audio/wav":
+            return data[:4] == b"RIFF" and data[8:12] == b"WAVE"
+        case "audio/ogg":
+            return data.startswith(b"OggS")
+        case _:
+            return data.startswith(b"ID3") or (
+                len(data) > 1 and data[0] == 0xFF and data[1] & 0xE0 == 0xE0
+            )
 
 
 def _sniff_content_type(data: bytes, declared: str) -> str:
     declared_clean = declared.split(";", 1)[0].strip().lower()
+    declared_clean = {"audio/x-wav": "audio/wav", "audio/mp3": "audio/mpeg"}.get(
+        declared_clean, declared_clean
+    )
     if declared_clean not in ALLOWED_TYPES:
         raise AppError("unsupported_media_type", "Unsupported file type", 415)
 
-    if declared_clean == "image/png":
+    if declared_clean in MEDIA_TYPES:
+        if not _is_media(data, declared_clean):
+            raise AppError(
+                "unsupported_media_type",
+                f"File bytes do not match {declared_clean}",
+                415,
+            )
+    elif declared_clean == "image/png":
         if not data.startswith(b"\x89PNG\r\n\x1a\n"):
             raise AppError(
                 "unsupported_media_type", "File bytes do not match image/png", 415
@@ -110,8 +151,11 @@ async def upload_asset(
 ) -> AssetRead:
     if len(data) == 0:
         raise AppError("empty_file", "Uploaded file is empty", 422)
-    if len(data) > MAX_ASSET_BYTES:
-        raise AppError("payload_too_large", "File exceeds the 10 MiB limit", 413)
+    limit = upload_limit(content_type)
+    if len(data) > limit:
+        raise AppError(
+            "payload_too_large", f"File exceeds the {limit // 1048576} MiB limit", 413
+        )
 
     verified_type = _sniff_content_type(data, content_type)
     if entity_id is not None:
@@ -240,6 +284,14 @@ async def delete_asset(
             "asset_in_use",
             "Remove this image from active visual project cuts first",
             409,
+        )
+    if await session.scalar(
+        select(AnimationAssetLink.id)
+        .where(AnimationAssetLink.asset_id == asset.id)
+        .limit(1)
+    ):
+        raise AppError(
+            "asset_in_use", "Remove this file from active animation reels first", 409
         )
     asset.deleted_at = datetime.now(UTC)
     await session.execute(
