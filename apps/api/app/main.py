@@ -8,6 +8,7 @@ from redis.asyncio import Redis
 
 from app.ai.factory import build_ai_registry
 from app.ai.images import build_image_provider
+from app.ai.speech import build_speech_provider
 from app.ai.video import build_video_provider
 from app.api.health import router as health_router
 from app.api.v1.router import router as v1_router
@@ -19,6 +20,7 @@ from app.core.request_context import request_id_middleware
 from app.db.session import make_engine, make_session_factory
 from app.email.factory import build_email_sender
 from app.motion import jobs as motion
+from app.sound import jobs as sound
 from app.storage.factory import build_storage
 from app.visual.frames import worker
 
@@ -59,6 +61,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             for kind in application.state.motion_signals
             if configured_settings.motion_workers
         ]
+        application.state.speech_signal = asyncio.Event()
+        application.state.audio_exports = asyncio.Semaphore(2)
+        if application.state.speech_provider and configured_settings.motion_workers:
+            tasks.append(asyncio.create_task(sound.worker(application)))
         if queue:
             tasks.append(queue)
         try:
@@ -112,6 +118,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.image_last_error = None
     application.state.video_provider = build_video_provider(configured_settings)
     application.state.motion_errors = {}
+    application.state.speech_provider = build_speech_provider(configured_settings)
+    application.state.speech_last_error = None
     application.include_router(health_router)
     application.include_router(v1_router)
     application.add_middleware(

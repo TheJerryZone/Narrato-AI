@@ -38,7 +38,7 @@ type Drag = {
   track: string;
   moved: boolean;
 };
-const kinds: Track["kind"][] = [
+const every: Track["kind"][] = [
   "video",
   "image",
   "character",
@@ -56,6 +56,8 @@ export function Timeline({
   transport,
   selected,
   select,
+  kinds = every,
+  name = "Motion timeline",
 }: {
   reel: Reel;
   change: (r: Reel) => void;
@@ -63,10 +65,12 @@ export function Timeline({
   transport: Transport;
   selected: string | null;
   select: (id: string | null) => void;
+  kinds?: Track["kind"][];
+  name?: string;
 }) {
   const [zoom, scale] = useState(60);
   const [drag, hold] = useState<Drag | null>(null);
-  const [kind, choose] = useState<Track["kind"]>("image");
+  const [kind, choose] = useState<Track["kind"]>(kinds === every ? "image" : kinds[0]);
   const lanes = useRef<HTMLDivElement>(null);
   const { time } = useTransport(transport);
   const end = total(reel);
@@ -145,9 +149,9 @@ export function Timeline({
   const cuttable =
     open && time > hit.clip.start + 40 && time < hit.clip.start + hit.clip.length - 40;
   return (
-    <section className="ms-timeline" aria-label="Motion timeline">
+    <section className="ms-timeline" aria-label={name}>
       <div className="ms-bar">
-        <small>Motion timeline</small>
+        <small>{name}</small>
         <button disabled={!cuttable} onClick={() => change(split(reel, selected!, time))}>
           <Scissors size={14} /> Split
         </button>
@@ -187,7 +191,7 @@ export function Timeline({
       <div className="ms-scroll">
         <div className="ms-heads">
           <div className="ms-ruler">
-            <small>Shots</small>
+            <small>{reel.shots.length ? "Shots" : "Time"}</small>
           </div>
           {reel.tracks.map((t, i) => (
             <div key={t.id} className="ms-head" data-kind={t.kind}>

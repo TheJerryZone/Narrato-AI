@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   BarChart3,
   BookOpen,
   Film,
@@ -146,6 +147,16 @@ export const navigationItems: NavigationItem[] = [
     environment: "production",
     status: "available",
     summary: "Animate panels, direct cameras and render finished sequences.",
+  },
+  {
+    id: "sound-studio",
+    label: "Sound Studio",
+    href: "/sound-studio",
+    icon: AudioLines,
+    group: "Studio",
+    environment: "production",
+    status: "available",
+    summary: "Voice characters, add effects and music, and score animation scenes.",
   },
   {
     id: "ip-expansion",

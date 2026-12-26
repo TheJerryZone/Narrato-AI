@@ -60,7 +60,7 @@ def measure(data: bytes) -> int:
         with wave.open(io.BytesIO(data)) as sound:
             size = sound.getnchannels() * sound.getsampwidth()
             frames = len(sound.readframes(sound.getnframes())) // size
-            length = round(frames * 1000 / sound.getframerate())
+            length = int(frames * 1000 / sound.getframerate())
     except (wave.Error, EOFError, ZeroDivisionError) as exc:
         raise AIProviderError(
             "ai_output_invalid", "The voice provider returned unreadable audio"

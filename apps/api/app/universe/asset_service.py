@@ -12,6 +12,7 @@ from app.core.errors import AppError, NotFoundError, PermissionDeniedError
 from app.models.animation import AnimationAssetLink
 from app.models.architect import AtlasMap, UniverseAsset
 from app.models.enums import AssetKind
+from app.models.sound import AudioAssetLink
 from app.models.universe import Universe
 from app.models.visual import VisualAssetLink
 from app.schemas.architect import AssetRead, AssetUpdate
@@ -292,6 +293,12 @@ async def delete_asset(
     ):
         raise AppError(
             "asset_in_use", "Remove this file from active animation reels first", 409
+        )
+    if await session.scalar(
+        select(AudioAssetLink.id).where(AudioAssetLink.asset_id == asset.id).limit(1)
+    ):
+        raise AppError(
+            "asset_in_use", "Remove this file from the sound timeline first", 409
         )
     asset.deleted_at = datetime.now(UTC)
     await session.execute(

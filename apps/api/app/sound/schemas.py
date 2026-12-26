@@ -201,5 +201,3 @@ class Attached(TextInput):
 
 class SoundDecision(TextInput):
     action: Literal["archive", "reopen"]
-
-

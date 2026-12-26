@@ -45,6 +45,14 @@ from app.models.identity import (
 from app.models.invitation import Invitation
 from app.models.organization import Organization, OrganizationMembership
 from app.models.rbac import Permission, Role, RolePermission
+from app.models.sound import (
+    AudioAssetLink,
+    AudioProject,
+    AudioTimeline,
+    CharacterVoiceProfile,
+    DialogueLine,
+    VoiceRecording,
+)
 from app.models.story import (
     AIWritingSession,
     NarrativeBranch,
@@ -71,6 +79,12 @@ from app.models.visual import (
 from app.models.workspace import Workspace, WorkspaceMembership
 
 __all__ = [
+    "AudioAssetLink",
+    "AudioProject",
+    "AudioTimeline",
+    "CharacterVoiceProfile",
+    "DialogueLine",
+    "VoiceRecording",
     "AnimationAssetLink",
     "AnimationProject",
     "AnimationVersion",

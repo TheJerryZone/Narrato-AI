@@ -191,3 +191,19 @@ def render(
                 encoder.wait()
             for r in readers.values():
                 r.close()
+
+
+def export_audio(reel: Reel, files: dict[UUID, Path], target: Path) -> None:
+    """Mix the timeline's audio on its own, to MP3 or WAV by extension."""
+    inputs, graph = sound(reel, files, 0)
+    if not graph:
+        raise RenderError("Add audio to the timeline before exporting")
+    # The mix graph counts inputs from 1, after the picture a render would have.
+    command = [
+        "ffmpeg", "-v", "error", "-nostdin", "-y",
+        "-f", "lavfi", "-i", "anullsrc=d=0.1", *inputs,
+        "-filter_complex", graph, "-map", "[mix]",
+        "-t", str(duration(reel) / 1000), "-ar", "48000",
+        *(["-b:a", "192k"] if target.suffix == ".mp3" else []), str(target),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, timeout=300, capture_output=True)

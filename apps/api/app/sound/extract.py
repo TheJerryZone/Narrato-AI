@@ -76,7 +76,9 @@ class Cast:
                 continue
             # Japanese and Chinese run straight on from a Latin name.
             edge = "[A-Za-z0-9]" if alias.isascii() else r"\w"
-            for m in re.finditer(rf"(?<!{edge}){re.escape(alias)}(?!{edge})", text, re.I):
+            for m in re.finditer(
+                rf"(?<!{edge}){re.escape(alias)}(?!{edge})", text, re.I
+            ):
                 if text[m.start()].islower():
                     continue
                 gap = min(abs(m.start() - at), abs(m.end() - at))
