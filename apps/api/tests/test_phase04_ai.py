@@ -530,3 +530,21 @@ def test_export_survives_deleted_links_and_cast(
     assert scene["transcript"][0]["line"] == "Goodbye"
     assert scene["transcript"][0]["speaker_id"] == scene["participants"][1]
     assert scene["participants"][1] != joss
+
+
+def test_scene_location_reaches_the_prompt_in_a_large_universe(
+    client: TestClient, world: tuple[Tenant, str], ai: Scripted
+) -> None:
+    _, base = world
+    cast = [make_character(client, base, n)["entity"]["id"] for n in ("Mira", "Joss")]
+    for n in range(42):
+        make_entity(client, base, "world", f"Aaa {n:02}")
+    place = make_entity(client, base, "world", "Zenith")
+    ai.reply = {"transcript": [{"speaker_id": cast[0], "line": "Here"}]}
+    body = {
+        "participant_ids": cast,
+        "scenario": "They meet",
+        "location_entity_id": place,
+    }
+    assert client.post(f"{base}/interactions", json=body).status_code == 201
+    assert "Location: Zenith" in ai.prompt

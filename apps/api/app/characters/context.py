@@ -1,6 +1,7 @@
 """Character context for AI: every line says how true it is."""
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
@@ -112,6 +113,7 @@ async def build_character_context(
     character_ids: list[UUID],
     *,
     query: str | None = None,
+    focus_ids: Iterable[UUID] = (),
 ) -> CharacterContext:
     dossiers = [
         await get_dossier(
@@ -121,7 +123,11 @@ async def build_character_context(
     ]
     return CharacterContext(
         universe=await build_universe_context(
-            session, universe, focus_entity_ids=character_ids, query=query, limit=40
+            session,
+            universe,
+            focus_entity_ids=[*character_ids, *focus_ids],
+            query=query,
+            limit=40,
         ),
         dossiers=dossiers,
     )

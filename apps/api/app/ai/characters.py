@@ -782,8 +782,13 @@ async def simulate_interaction(
     await validate_links(
         session, universe.id, {"location_entity_id": payload.location_entity_id}
     )
+    location_id = payload.location_entity_id
     context = await build_character_context(
-        session, universe, payload.participant_ids, query=payload.scenario
+        session,
+        universe,
+        payload.participant_ids,
+        query=payload.scenario,
+        focus_ids=[location_id] if location_id else [],
     )
     names = {d.entity.id: d.entity.name for d in context.dossiers}
     settings = payload.model_dump(
