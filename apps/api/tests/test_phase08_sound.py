@@ -337,10 +337,10 @@ def test_attach_replaces_only_its_own_tracks(client, sound):
     url = base + "/motion/" + made["id"]
     shot = client.get(url).json()["reel"]["shots"][1]["id"]
 
-    def attach(version, **extra):
+    def attach(cut, **extra):
         return client.post(
             path + "/attach",
-            json=dict(version=2, animation_id=made["id"], animation_version=version)
+            json=dict(version=2, animation_id=made["id"], animation_version=cut)
             | extra,
         )
 
