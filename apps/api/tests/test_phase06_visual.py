@@ -311,3 +311,63 @@ def test_adaptation_analysis(client, production):
     assert client.post(
         path + "/review", json=dict(version=1, action="dismiss", target=issue["id"])
     ).is_success
+
+
+def test_guardian_and_reuse(client, production):
+    _, base, path, b = production
+    panel = b["panels"][0]
+    b["panels"].append({**panel, "id": str(uuid4()), "cast": []})
+    assert save(client, path, b).is_success
+    response = client.post(path + "/direct", json={"task": "guardian", "version": 2})
+    assert response.is_success
+    assert client.get(path).json()["findings"][0]["panel_id"] == b["panels"][1]["id"]
+    art = panel["asset_id"]
+    assert client.post(
+        base + "/visual/styles",
+        json={"title": "Matte", "direction": {"references": [art]}},
+    ).is_success
+    other = client.post(
+        base + "/visual",
+        json={"board": {"title": "Second", "direction": {"references": [art]}}},
+    ).json()
+    assert (
+        client.get(base + "/visual/" + other["id"]).json()["profiles"][0]["title"]
+        == "Matte"
+    )
+    assert (
+        client.post(
+            path + "/exports",
+            json=dict(
+                version=2,
+                target="All pages",
+                profile="Native",
+                status="completed",
+                size=120,
+            ),
+        ).status_code
+        == 204
+    )
+    b["vault"] = [{"asset_id": art, "category": "Frame", "replaces": art}]
+    assert save(client, path, b, 2).status_code == 422
+
+
+def test_pending_panel_guard_and_rejection(client, production):
+    _, base, path, b = production
+    client.app.state.image_provider = Art()
+    payload = dict(
+        mode="edit",
+        prompt="Deep blue background",
+        version=1,
+        panel_id=b["panels"][0]["id"],
+    )
+    job = client.post(path + "/frames", json=payload).json()
+    assert save(client, path, {**b, "panels": []}).status_code == 409
+    assert save(client, path, {**b, "title": "Next cut"}).is_success
+    assert client.portal.call(work_one, client.app)
+    assert client.get(path + "/frames/" + job["id"]).is_success
+    assert client.post(
+        path + "/review", json=dict(version=2, target=job["id"], action="reject")
+    ).is_success
+    assert client.get(path + "/frames/" + job["id"]).status_code == 404
+    assert len(client.get(base + "/assets").json()) == 1
+    assert save(client, path, {**b, "panels": []}, 2).is_success

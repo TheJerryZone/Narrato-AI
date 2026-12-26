@@ -131,7 +131,7 @@ async def start_frame(
     provider: ImageProvider = Depends(get_image_provider),
 ) -> s.JobRead:
     d.require(P.CONTENT_EDIT)
-    p = await svc.project(d, pid, payload.version)
+    p = await svc.project(d, pid, payload.version, lock=True)
     job = await frames.prepare(d, p, payload, provider)
     await enforce_ai_limits(request, d.actor, d.universe.organization_id)
     d.db.add(job)

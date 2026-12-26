@@ -162,7 +162,17 @@ class VisualBoard(TextInput):
         looks = {r.id: r.character_id for r in self.looks}
         if len({a.asset_id for a in self.vault}) != len(self.vault):
             raise ValueError("Duplicate vault entry")
+        predecessors = {v.asset_id: v.replaces for v in self.vault}
+        visited: set[UUID] = set()
         for a in self.vault:
+            path: set[UUID] = set()
+            node: UUID | None = a.asset_id
+            while node and node not in visited:
+                if node in path:
+                    raise ValueError("Asset versions cannot form a cycle")
+                path.add(node)
+                node = predecessors.get(node)
+            visited.update(path)
             if a.scene_id and a.scene_id not in scenes:
                 raise ValueError("Unknown asset scene")
         for r in self.looks:

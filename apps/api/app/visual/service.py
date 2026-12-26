@@ -144,16 +144,21 @@ async def validate_and_link(d: Desk, p: VisualProject, b: s.VisualBoard) -> None
             for k in places
         ):
             raise invalid("Choose live cast and locations from this universe")
+    locked_assets: set[UUID] = set()
     if any(r.references for r in b.looks):
-        refs = {(a.character_id, a.id) for a in await references(d, chars)}
+        refs = {(a.character_id, a.id): a.asset_id for a in await references(d, chars)}
         if any(
             (r.character_id, ref) not in refs for r in b.looks for ref in r.references
         ):
             raise invalid(
                 "Identity locks require approved references from that character"
             )
+        locked_assets = {
+            refs[r.character_id, ref] for r in b.looks for ref in r.references
+        }
     ids = (
-        set(b.direction.references)
+        locked_assets
+        | set(b.direction.references)
         | {ref for panel in b.panels for ref in panel.references}
         | {panel.asset_id for panel in b.panels if panel.asset_id}
         | {
@@ -184,6 +189,17 @@ async def validate_and_link(d: Desk, p: VisualProject, b: s.VisualBoard) -> None
         )
     )
     art = {x.id: x.asset_id for x in b.panels}
+    pending = await d.db.scalars(
+        select(FrameJob.panel_id).where(
+            FrameJob.project_id == p.id,
+            FrameJob.status.in_(["queued", "running", "pending"]),
+        )
+    )
+    if any(k not in art for k in pending):
+        raise ConflictError(
+            "review_pending",
+            "Finish reviewing pending frame jobs before removing their panels.",
+        )
     if any(art.get(a.panel_id) != a.asset_id for a in locks):
         raise ConflictError(
             "art_locked", "Release approved artwork before removing or replacing it."
