@@ -10,6 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.principal import Principal
 from app.authz.service import WorkspaceAccess
+from app.characters.transfer import (
+    check_characters,
+    export_characters,
+    import_characters,
+)
 from app.core.errors import AppError
 from app.models.architect import (
     AtlasFeature,
@@ -231,6 +236,7 @@ async def export_universe(
             }
             for a in assets
         ],
+        characters=await export_characters(session, universe),
     )
 
 
@@ -368,6 +374,21 @@ def validate_import_document(doc: UniverseExportDocument) -> ImportReport:
                     message="Custom relationship requires label",
                 )
             )
+
+    errors.extend(
+        ImportIssue(path=path, message=message)
+        for path, message in check_characters(
+            doc.characters,
+            entity_types_by_id,
+            {
+                str(rel.get("id")): {
+                    str(rel.get("source_entity_id")),
+                    str(rel.get("target_entity_id")),
+                }
+                for rel in doc.relationships
+            },
+        )
+    )
 
     maps = (doc.atlas or {}).get("maps") or []
     map_ids: set[str] = set()
@@ -553,11 +574,12 @@ async def import_universe(
             )
         remaining = next_remaining
 
+    relationship_ids: dict[str, UUID] = {}
     for rel in doc.relationships:
         canon = CanonStatus(rel.get("canon_status") or "draft")
         if not can_approve and canon != CanonStatus.DRAFT:
             canon = CanonStatus.DRAFT
-        await create_relationship(
+        created_relationship = await create_relationship(
             session,
             universe=universe,
             payload=RelationshipCreate(
@@ -576,6 +598,18 @@ async def import_universe(
             origin=EntityOrigin.IMPORT,
             source=VersionSource.IMPORT,
         )
+        if rel.get("id"):
+            relationship_ids[str(rel["id"])] = created_relationship.id
+
+    await import_characters(
+        session,
+        universe=universe,
+        raw=doc.characters,
+        entity_ids=id_map,
+        relationship_ids=relationship_ids,
+        actor_user_id=principal.user_id,
+        can_approve=can_approve,
+    )
 
     map_id_map: dict[str, UUID] = {}
     for m in (doc.atlas or {}).get("maps") or []:

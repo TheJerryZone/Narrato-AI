@@ -33,6 +33,9 @@ def _sanitize_gemini_schema(schema: dict[str, Any]) -> dict[str, Any]:
                         merged["nullable"] = True
                         return merged
                 continue
+            if key == "properties" and isinstance(value, dict):
+                cleaned[key] = {name: _clean(sub) for name, sub in value.items()}
+                continue
             cleaned[key] = _clean(value)
         return cleaned
 

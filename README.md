@@ -147,7 +147,10 @@ docker compose build api web
 | API | `S3_REGION` | Optional S3 region |
 | API | `S3_ACCESS_KEY_ID` | Optional S3 access key |
 | API | `S3_SECRET_ACCESS_KEY` | Optional S3 secret key |
-| API | `AI_DEFAULT_PROVIDER` | Optional provider registry selection; no provider is wired yet |
+| API | `AI_DEFAULT_PROVIDER` | Set to `gemini` to enable AI features; they report as unavailable when unset |
+| API | `GEMINI_API_KEY` | Required when the Gemini provider is selected |
+| API | `GEMINI_MODEL` | Optional text model |
+| API | `GEMINI_IMAGE_MODEL` | Optional image model; the key needs image quota |
 | Web | `NARRATO_API_URL` | Server-only API base URL; `http://localhost:8000` locally and `http://api:8000` in Compose |
 
 The root `.env` configures Compose's PostgreSQL credentials and database plus PostgreSQL, Redis, and Mailpit ports. Keep local `.env` files untracked and do not put secrets in browser-visible variables.
@@ -156,10 +159,12 @@ The API trusts `X-Narrato-Client-IP` and `X-Narrato-Client-User-Agent` when pres
 
 ## Current status
 
-- Password-based session authentication, email verification, password reset, organization membership, RBAC, and invitations are available through the API. The web app has not yet been wired to the session flow and still uses the development identity.
-- No AI provider is wired.
+- Sign-in, organizations, RBAC, invitations, the Universe Architect and the Character Intelligence Engine are available in the API and web app.
+- Gemini is the only AI provider. AI output stays a proposal until someone approves it.
+- Image generation has not succeeded against the live provider, because the key used had no image quota. Reference uploads work without it.
+- Voice profiles and dialogue are text only.
 - The S3 backend has not been tested against a real bucket.
-- Characters, story drafting, canon intelligence, multiverse, simulation, studio, IP expansion, and analytics workflows are not available yet.
+- Story drafting, canon intelligence, simulation, studio, IP expansion and analytics workflows are not available yet.
 
 ## Legacy prototype
 

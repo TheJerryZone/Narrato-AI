@@ -609,6 +609,7 @@ class UniverseExportDocument(RequestModel):
     relationships: list[dict[str, Any]]
     atlas: dict[str, Any]
     assets: list[dict[str, Any]]
+    characters: dict[str, Any] = Field(default_factory=dict)
 
 
 class ImportResult(RequestModel):
@@ -628,6 +629,13 @@ class GenerationCreate(RequestModel):
     @classmethod
     def clean(cls, value: object) -> object:
         return _clean(value, 4000)
+
+    @field_validator("kind")
+    @classmethod
+    def worldbuilding_only(cls, value: AIGenerationKind) -> AIGenerationKind:
+        if value.value.startswith("character_"):
+            raise ValueError("use the character endpoints for character generation")
+        return value
 
     @field_validator("focus_entity_ids")
     @classmethod
@@ -741,3 +749,6 @@ class AIStatusResponse(RequestModel):
     available: bool
     provider: str | None
     model: str | None
+    image_available: bool
+    image_model: str | None
+    image_last_error: str | None

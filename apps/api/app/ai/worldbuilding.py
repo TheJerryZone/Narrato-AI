@@ -12,6 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.provider import LLMProvider
 from app.ai.types import AIProviderError, CompletionRequest, Message
+from app.characters.suggestions import (
+    apply_character_suggestion,
+    apply_perspectives,
+    apply_profile,
+)
 from app.core.errors import AppError, ConflictError, NotFoundError
 from app.models.architect import AIGeneration, AISuggestion, UniverseEntity
 from app.models.enums import (
@@ -918,6 +923,8 @@ async def _apply_suggestion(
             suggestion_id=sug.id,
         )
         sug.result_entity_id = created.id
+        if created.entity_type == EntityType.CHARACTER and data.get("profile"):
+            await apply_profile(session, created, data["profile"], actor_user_id)
     elif sug.kind == AISuggestionKind.UPDATE_ENTITY:
         target_id = UUID(str(data["target_entity_id"]))
         target = await get_entity(session, universe.id, target_id, lock=True)
@@ -972,6 +979,13 @@ async def _apply_suggestion(
             suggestion_id=sug.id,
         )
         sug.result_relationship_id = created_rel.id
+        await apply_perspectives(
+            session,
+            universe=universe,
+            relationship_id=created_rel.id,
+            perspectives=data.get("perspectives") or [],
+            actor_user_id=actor_user_id,
+        )
     elif sug.kind == AISuggestionKind.UPDATE_SETTINGS:
         await update_universe_settings(
             session,
@@ -980,6 +994,23 @@ async def _apply_suggestion(
             actor_user_id=actor_user_id,
             commit=False,
         )
+    else:
+        try:
+            sug.result_entity_id = await apply_character_suggestion(
+                session,
+                universe=universe,
+                kind=sug.kind,
+                character_id=UUID(str(sug.payload["character_id"])),
+                data={**data, "base": sug.payload.get("base")},
+                canon_status=canon_status,
+                actor_user_id=actor_user_id,
+                can_approve=can_approve,
+            )
+        except ConflictError as exc:
+            if exc.code == "suggestion_stale" and commit_on_stale:
+                sug.status = AISuggestionStatus.SUPERSEDED
+                await session.commit()
+            raise
 
     sug.status = AISuggestionStatus.APPROVED
     sug.reviewed_by_user_id = actor_user_id

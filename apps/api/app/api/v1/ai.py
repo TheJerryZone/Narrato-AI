@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.factory import get_ai_provider
+from app.ai.images import ImageProvider
 from app.ai.provider import LLMProvider
 from app.ai.worldbuilding import (
     approve_suggestion,
@@ -44,7 +45,7 @@ from app.schemas.common import API_ERROR_RESPONSES
 router = APIRouter(tags=["ai"], responses=API_ERROR_RESPONSES)
 
 
-async def _enforce_ai_limits(request: Request, user_id: UUID, org_id: UUID) -> None:
+async def enforce_ai_limits(request: Request, user_id: UUID, org_id: UUID) -> None:
     limiter = request.app.state.rate_limiter
     user_limit = await limiter.hit(rate_limit_key("ai_user", str(user_id)), 30, 3600)
     if not user_limit.allowed:
@@ -71,12 +72,16 @@ async def read_ai_status(
 ) -> AIStatusResponse:
     settings = request.app.state.settings
     registry = request.app.state.ai_registry
+    image_provider: ImageProvider | None = request.app.state.image_provider
     provider_name = settings.ai_default_provider
     available = bool(provider_name and provider_name in registry.configured_names())
     return AIStatusResponse(
         available=available,
         provider=provider_name if available else None,
         model=settings.gemini_model if available else None,
+        image_available=image_provider is not None,
+        image_model=image_provider.model if image_provider else None,
+        image_last_error=request.app.state.image_last_error,
     )
 
 
@@ -96,9 +101,7 @@ async def post_generation(
     access = await resolve_universe_access(
         session, principal, universe_id, PermissionKey.CONTENT_CREATE
     )
-    await _enforce_ai_limits(
-        request, principal.user_id, access.universe.organization_id
-    )
+    await enforce_ai_limits(request, principal.user_id, access.universe.organization_id)
     return await run_generation(
         session,
         provider=provider,
@@ -123,9 +126,7 @@ async def post_ask(
     access = await resolve_universe_access(
         session, principal, universe_id, PermissionKey.CONTENT_CREATE
     )
-    await _enforce_ai_limits(
-        request, principal.user_id, access.universe.organization_id
-    )
+    await enforce_ai_limits(request, principal.user_id, access.universe.organization_id)
     return await ask_universe_intelligence(
         session,
         provider=provider,
