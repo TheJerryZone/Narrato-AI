@@ -307,7 +307,12 @@ def test_writing_quota(client, book, scripted, monkeypatch, blocked):
     monkeypatch.setattr(client.app.state, "rate_limiter", SimpleNamespace(hit=hit))
     assert write(client, url, doc, "alternative").status_code == 422
     hit.assert_not_awaited()
-    response = write(client, url, doc, "dialogue")
+
+    def unexpected_scan(items):
+        pytest.fail("No continuity scan after quota rejection")
+
+    monkeypatch.setattr("app.stories.intelligence.scan", unexpected_scan)
+    response = write(client, url, doc, "guardian")
     assert response.status_code == 429
     assert response.headers["retry-after"] == "37"
     assert hit.await_count == blocked

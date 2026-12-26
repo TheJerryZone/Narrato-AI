@@ -140,12 +140,13 @@ async def write(
     ):
         raise invalid("Select text from the saved revision")
     meta = dict(item_id=focus.id, author_id=d.actor, version_id=v.id)
+    if provider:
+        await check_limits()
     issues = scan(items) if req.task == "guardian" else []
     sources = []
     text = ""
     session_id = None
     if provider:
-        await check_limits()
         context = await retrieve(d, v, items, focus, req)
         await d.db.commit()
         run = AIWritingSession(
