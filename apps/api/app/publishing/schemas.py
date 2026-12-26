@@ -214,10 +214,6 @@ class ReportRead(TextInput):
     created_at: datetime
 
 
-class Moderation(TextInput):
-    action: Literal["hide", "restore", "resolve"]
-
-
 class DayCount(TextInput):
     day: str
     views: int
@@ -248,3 +244,163 @@ class Analytics(TextInput):
     days: list[DayCount]
     works: list[WorkStats]
     followers: int
+
+
+class Creator(TextInput):
+    handle: str
+    name: str
+    has_picture: bool
+
+
+class Work(TextInput):
+    slug: str
+    kind: Kind
+    title: str
+    description: str
+    author: str
+    genre: str
+    tags: list[str]
+    language: str
+    age_rating: Rating
+    has_cover: bool
+    released_at: datetime | None
+    chapters: int
+    # Distinct readers over the last seven days, from recorded views.
+    recent_readers: int = 0
+    creator: Creator | None
+
+
+class Named(TextInput):
+    name: str
+    works: int
+
+
+class Discover(TextInput):
+    recent: list[Work]
+    trending: list[Work]
+    featured: list[Work]
+    recommended: list[Work]
+    genres: list[Named]
+    creators: list[Creator]
+
+
+class CreatorPage(TextInput):
+    creator: Creator
+    bio: str
+    links: list[Link]
+    followers: int
+    following: bool
+    works: list[Work]
+    series: list["SeriesShelf"]
+
+
+class SeriesShelf(TextInput):
+    title: str
+    description: str
+    works: list[Work]
+
+
+class ChapterCard(TextInput):
+    id: UUID
+    number: str
+    title: str
+    part: int | None
+    part_title: str
+    released_at: datetime | None
+    locked: bool
+    live: bool
+    progress: float
+    completed: bool
+
+
+class WorkPage(TextInput):
+    work: Work
+    direction: Direction
+    team: bool
+    live: bool
+    # Mature work stays closed until the reader opts in.
+    gated: bool
+    signed_in: bool
+    comments_open: bool
+    likes: int
+    liked: bool
+    saved: bool
+    following: bool
+    chapters: list[ChapterCard]
+    resume: UUID | None
+    series: SeriesShelf | None
+
+
+class Block(TextInput):
+    kind: Literal["text", "break"]
+    text: str
+
+
+class Page(TextInput):
+    width: int
+    height: int
+
+
+class ReadChapter(TextInput):
+    work: str
+    kind: Kind
+    direction: Direction
+    chapter: ChapterCard
+    version_id: UUID | None
+    format: Literal["text", "pages", "video"] | None
+    vertical: bool = False
+    blocks: list[Block] = Field(default_factory=list)
+    pages: list[Page] = Field(default_factory=list)
+    has_audio: bool = False
+    bookmarks: list["BookmarkRead"] = Field(default_factory=list)
+    chapters: list[ChapterCard]
+
+
+class BookmarkRead(TextInput):
+    id: UUID
+    position: float
+
+
+class Progress(TextInput):
+    position: float = Field(ge=0, le=1)
+
+
+class SaveInput(TextInput):
+    chapter_id: UUID | None = None
+    position: float = Field(default=0, ge=0, le=1)
+
+
+class CommentInput(TextInput):
+    body: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+    ]
+    chapter_id: UUID | None = None
+
+
+class ReportInput(TextInput):
+    reason: Literal["spam", "harassment", "sexual", "violence", "copyright", "other"]
+    detail: str = Field(default="", max_length=1000)
+    comment_id: UUID | None = None
+
+
+class ReaderInput(TextInput):
+    name: Short = Field(min_length=1)
+    keep_history: bool = True
+    show_mature: bool = False
+
+
+class LibraryItem(TextInput):
+    work: Work
+    chapter_id: UUID | None
+    chapter: str
+    position: float
+    completed: bool
+    bookmark_id: UUID | None = None
+    at: datetime
+
+
+class Library(TextInput):
+    reader: ReaderInput
+    history: list[LibraryItem]
+    bookmarks: list[LibraryItem]
+    following: list[Creator]

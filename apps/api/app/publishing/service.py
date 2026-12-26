@@ -478,3 +478,32 @@ async def read(d: Desk, p: Publication) -> s.PublicationRead:
         invites=[s.InviteRead.model_validate(i, from_attributes=True) for i in invites],
         series=[s.SeriesRead.model_validate(x, from_attributes=True) for x in series],
     )
+
+
+async def score(
+    d: Desk,
+    row: PublicationChapter,
+    key: UUID,
+    audio_id: UUID,
+    data: bytes,
+    storage: AssetStorage,
+) -> UUID:
+    """A new version of a chapter with sound. The original stays as it was."""
+    base = await version(d.db, row, key)
+    if base.status != "ready" or base.kind == "video":
+        raise invalid("Add audio to a finished text or page version")
+    v = await new_version(
+        d,
+        row,
+        base.kind,
+        base.note,
+        base.content,
+        story_id=base.story_id,
+        visual_id=base.visual_id,
+        audio_id=audio_id,
+    )
+    name = f"{folder(v)}/audio.mp3"
+    await asyncio.to_thread(storage.put, name, data, "audio/mpeg")
+    v.content = base.content | {"audio": {"key": name, "size": len(data)}}
+    await d.db.commit()
+    return v.id

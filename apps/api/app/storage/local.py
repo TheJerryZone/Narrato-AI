@@ -24,6 +24,11 @@ class LocalFilesystemStorage:
     def get(self, key: str) -> bytes:
         return self._path(key).read_bytes()
 
+    def get_range(self, key: str, start: int, length: int) -> bytes:
+        with self._path(key).open("rb") as source:
+            source.seek(start)
+            return source.read(length)
+
     def delete(self, key: str) -> None:
         self._path(key).unlink(missing_ok=True)
 
