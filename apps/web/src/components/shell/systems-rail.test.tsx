@@ -36,6 +36,6 @@ describe("SystemsRail", () => {
     expect(
       within(nav).getByRole("link", { name: /My Universes/ }),
     ).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getAllByLabelText("In development")).toHaveLength(6);
+    expect(within(nav).getAllByLabelText("In development")).toHaveLength(5);
   });
 });

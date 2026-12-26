@@ -1,0 +1,189 @@
+import { render, screen, fireEvent, within } from "@testing-library/react";
+import { it, expect, vi, describe, afterEach } from "vitest";
+import {
+  activeLook,
+  board,
+  move,
+  panel,
+  scene,
+  uid,
+  type Look,
+  type Studio,
+  type World,
+} from "./board";
+import {
+  newLayer,
+  newPage,
+  boxDrag,
+  arrange,
+  resizePage,
+  slices,
+} from "./layout";
+import { wrapText } from "./draw";
+import { Production } from "./production";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+afterEach(() => vi.unstubAllGlobals());
+describe("Production geometry", () => {
+  it("clamps drags and resizes in page coordinates", () => {
+    const pg = newPage(false, 0);
+    const l = newLayer(pg, "speech", { x: 120, y: 95, w: 500, h: 270 });
+    expect(boxDrag(pg, l, -300, 2000, false)).toMatchObject({
+      x: 0,
+      y: 1430,
+      w: 500,
+      h: 270,
+    });
+    expect(boxDrag(pg, l, 3000, 50, true)).toMatchObject({
+      x: 120,
+      w: 1080,
+      h: 320,
+    });
+    expect(
+      resizePage({ ...pg, layers: [l] }, 600, 850).layers[0],
+    ).toMatchObject({ x: 60, w: 250, h: 135 });
+  });
+  it("lays out manga in reading order and webtoons in a full-width strip", () => {
+    const panels = [panel("a"), panel("b"), panel("c")];
+    const page = arrange(newPage(false, 0), panels, 2, true);
+    expect(page.layers[0].x).toBeGreaterThan(page.layers[1].x);
+    expect(page.layers[2].y).toBeGreaterThan(page.layers[0].y);
+    const scroll = arrange(newPage(true, 0), panels, 1);
+    expect(scroll.layers[1].y - scroll.layers[0].h).toBe(scroll.gutter);
+    expect(scroll.layers.at(-1)!.y + scroll.layers.at(-1)!.h).toBe(
+      scroll.height,
+    );
+    expect(scroll.layers[1].w).toBe(scroll.width);
+    expect(slices(scroll.height, 1280).reduce((n, x) => n + x.height, 0)).toBe(
+      scroll.height,
+    );
+    expect(() =>
+      arrange(newPage(true, 0), Array(100).fill(panels[0]), 1),
+    ).toThrow();
+  });
+  it("keeps linked IDs across sequence edits", () => {
+    const items = [panel("a"), panel("b")];
+    expect(move(items, 1, 0)).toEqual([items[1], items[0]]);
+  });
+  it("wraps Japanese text and does not lose explicit breaks", () => {
+    const ctx = {
+      measureText: (s: string) =>
+        ({ width: Array.from(s).length }) as TextMetrics,
+    };
+    expect(wrapText(ctx, "月明かりの道\n空", 3)).toEqual([
+      "月明か",
+      "りの道",
+      "空",
+    ]);
+  });
+  it("matches inclusive look ranges or the undated default", () => {
+    const basic: Look = {
+      character_id: "a",
+      label: "Normal",
+      references: [],
+      rules: "",
+      id: uid(),
+    };
+    const battle = { ...basic, id: uid(), label: "Battle", start: 4, end: 8 };
+    const list = [basic, battle];
+    expect(activeLook(list, "a", 4)).toBe(battle);
+    expect(activeLook(list, "a", 8)).toBe(battle);
+    expect(activeLook(list, "a", 9)).toBe(basic);
+    expect(activeLook(list, "b", 5)).toBeUndefined();
+  });
+});
+function mount(edit = true) {
+  const b = board();
+  b.title = "Moon";
+  const sc = scene();
+  b.scenes.push(sc);
+  b.panels.push(panel(sc.id));
+  const world: World = {
+    id: "u",
+    name: "Sky",
+    calendar: "Tide",
+    entities: [],
+    relations: [],
+    ai: false,
+    can: { edit, create: edit, approve: false, review: false },
+  };
+  const initial: Studio = {
+    board: b,
+    project: {
+      id: "p",
+      title: "Moon",
+      version: 1,
+      format: "Comic",
+      story_id: null,
+      source_id: null,
+      archived_at: null,
+    },
+    jobs: [],
+    profiles: [],
+    approvals: [],
+    findings: [],
+    cuts: [],
+    approved_sections: [],
+    image_model: null,
+    vision: false,
+    conditioning: false,
+    editing: false,
+  };
+  render(
+    <Production
+      initial={initial}
+      world={world}
+      script={[]}
+      images={[]}
+      upload={false}
+    />,
+  );
+  return initial;
+}
+it("round trips panel edits through undo, redo and version-bound save", async () => {
+  const { project } = mount();
+  const fetch = vi
+    .fn()
+    .mockResolvedValue(
+      new Response(JSON.stringify({ ...project, version: 2 })),
+    );
+  vi.stubGlobal("fetch", fetch);
+  const field = screen.getByLabelText("Panel title");
+  fireEvent.change(field, { target: { value: "The inlet" } });
+  fireEvent.click(screen.getByLabelText("Undo"));
+  expect(field).toHaveValue("Opening shot");
+  fireEvent.click(screen.getByLabelText("Redo"));
+  fireEvent.click(screen.getByText("Save cut"));
+  await screen.findByText(/v2 · Saved/);
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({
+    version: 1,
+    board: { panels: [{ title: "The inlet" }] },
+  });
+});
+it("retains unsaved art direction after a write conflict", async () => {
+  mount();
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ error: { message: "Conflict" } }), {
+          status: 409,
+        }),
+      ),
+  );
+  fireEvent.change(screen.getByLabelText("Camera angle"), {
+    target: { value: "From below" },
+  });
+  fireEvent.click(screen.getByText("Save cut"));
+  await screen.findByText("Download draft");
+  expect(screen.getByLabelText("Camera angle")).toHaveValue("From below");
+});
+it("keeps the reader out of write controls", () => {
+  mount(false);
+  expect(screen.getByLabelText("Panel title")).toBeDisabled();
+  expect(screen.queryByText("Save cut")).toBeNull();
+  fireEvent.click(
+    within(screen.getByRole("navigation")).getByText(/Page Canvas/),
+  );
+  expect(screen.queryByText("+ Page")).toBeNull();
+});

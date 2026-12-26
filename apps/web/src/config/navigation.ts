@@ -128,18 +128,13 @@ export const navigationItems: NavigationItem[] = [
   },
   {
     id: "studio-workspace",
-    label: "Studio Workspace",
+    label: "Visual Production Studio",
     href: "/studio-workspace",
     icon: Layers3,
     group: "Studio",
     environment: "production",
-    status: "in_development",
-    summary: "Coordinate creative work across a studio.",
-    plannedCapabilities: [
-      "Collaborative story planning",
-      "Shared editorial review",
-      "Project handoffs",
-    ],
+    status: "available",
+    summary: "Direct storyboards, compose illustrated pages and publish vertical episodes.",
   },
   {
     id: "ip-expansion",

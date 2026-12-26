@@ -183,6 +183,7 @@ export function Shelf({
         </div>
       ) : (
         <>
+          <Link href={`/universes/${world.id}/visual`}>Open Visual Production Studio →</Link>
           <small>Manuscripts · {stories.length}</small>
           {stories.map((s, n) => (
             <Link className="ns-row" key={s.id} href={`${base}/${s.id}`}>
