@@ -258,7 +258,26 @@ export function importText(text: string, title: string): Item[] {
       current.body += line + "\n";
     }
   }
-  return items;
+  return items.flatMap((item) => {
+    const parts = [item];
+    let current = item;
+    const limit = 500_000;
+    while (current.body.length > limit) {
+      const newline = current.body.lastIndexOf("\n", limit - 1);
+      let end = newline >= limit / 2 ? newline + 1 : limit;
+      if (/[\uD800-\uDBFF]/.test(current.body[end - 1])) end--;
+      const next = {
+        ...item,
+        id: crypto.randomUUID(),
+        title: `${item.title.slice(0, 220)} · ${parts.length + 1}`,
+        body: current.body.slice(end),
+      };
+      current.body = current.body.slice(0, end);
+      parts.push(next);
+      current = next;
+    }
+    return parts;
+  });
 }
 export function manuscript(
   items: Item[],

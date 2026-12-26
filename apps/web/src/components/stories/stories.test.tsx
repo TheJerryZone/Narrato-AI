@@ -18,6 +18,14 @@ const pages = () =>
     "Sea",
   );
 describe("Manuscript exchange", () => {
+  it("splits long novels without losing prose or splitting surrogate pairs", () => {
+    const novel = "a".repeat(499999) + "𐀀" + "b".repeat(500002);
+    const parts = importText(novel, "Novel");
+    expect(parts).toHaveLength(3);
+    expect(parts.every((p) => p.body.length <= 500000)).toBe(true);
+    expect(parts[1].body.startsWith("𐀀")).toBe(true);
+    expect(parts.map((p) => p.body).join("")).toBe(novel + "\n");
+  });
   it("preserves formatting, hierarchy and speaker breaks", () => {
     const items = pages();
     expect(items).toHaveLength(4);
