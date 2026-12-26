@@ -464,7 +464,7 @@ async def read(d: Desk, p: Publication) -> s.PublicationRead:
         **{k: getattr(p, k) for k in fields},
         access=p.access,
         card=(await cards(d.db, [p]))[0],
-        list_chapters=[
+        chapters=[
             s.ChapterRead(
                 **{
                     k: getattr(c, k)

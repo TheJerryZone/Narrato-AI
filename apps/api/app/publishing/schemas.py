@@ -153,7 +153,7 @@ class InviteRead(Invite):
 class PublicationRead(PublicationInput):
     card: PublicationCard
     access: Access
-    list_chapters: list[ChapterRead]
+    chapters: list[ChapterRead]
     invites: list[InviteRead]
     series: list[SeriesRead]
 
