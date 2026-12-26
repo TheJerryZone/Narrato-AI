@@ -1,7 +1,7 @@
 """Character records inside a universe export document."""
 
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
@@ -179,11 +179,7 @@ async def export_characters(
             )
             for r in relations
         ],
-        interactions=[
-            read_row(InteractionExport, scene)
-            for scene in interactions
-            if set(scene.participants) <= live
-        ],
+        interactions=[read_row(InteractionExport, scene) for scene in interactions],
     ).model_dump(mode="json")
 
 
@@ -244,7 +240,9 @@ def check_characters(
     for i, scene in enumerate(doc.interactions):
         path = f"characters.interactions[{i}]"
         for participant in scene.participants:
-            need_character(path, participant)
+            # A scene outlives its cast: participants may have been deleted.
+            if str(participant) in entity_types:
+                need_character(path, participant)
         if any(line.speaker_id not in scene.participants for line in scene.transcript):
             problems.append((path, "Every speaker must be a participant"))
     return problems
@@ -350,28 +348,29 @@ async def import_characters(
         )
     for scene in doc.interactions:
         settings = dict(scene.settings)
+        cast = {
+            str(p): str(entity_ids.get(str(p)) or uuid4()) for p in scene.participants
+        }
         location = settings.get("location_entity_id")
         if location is not None:
             mapped = entity_ids.get(str(location))
             settings["location_entity_id"] = str(mapped) if mapped else None
         if isinstance(settings.get("knowledge"), dict):
             settings["knowledge"] = {
-                str(entity_ids[key]): value
+                cast[key]: value
                 for key, value in settings["knowledge"].items()
-                if key in entity_ids
+                if key in cast
             }
         session.add(
             CharacterInteraction(
                 **{
                     **values(scene),
                     "settings": settings,
-                    "participants": [
-                        str(entity_ids[str(p)]) for p in scene.participants
-                    ],
+                    "participants": list(cast.values()),
                     "transcript": [
                         {
                             **line.model_dump(mode="json"),
-                            "speaker_id": str(entity_ids[str(line.speaker_id)]),
+                            "speaker_id": cast[str(line.speaker_id)],
                         }
                         for line in scene.transcript
                     ],
