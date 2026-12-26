@@ -915,10 +915,17 @@ async def record_checks(
                     (m.id, m.title),
                     (event.id, event.name),
                 )
-    seen: dict[str, Any] = {}
+    opposite = {
+        AbilityStatus.HAS: AbilityStatus.CANNOT,
+        AbilityStatus.CANNOT: AbilityStatus.HAS,
+    }
+    seen: dict[tuple[str, AbilityStatus], Any] = {}
     for a in d.abilities:
-        previous = seen.setdefault(a.name.lower(), a)
-        if {previous.status, a.status} == {AbilityStatus.HAS, AbilityStatus.CANNOT}:
+        name = a.name.lower()
+        seen.setdefault((name, a.status), a)
+        conflicting = opposite.get(a.status)
+        previous = seen.get((name, conflicting)) if conflicting else None
+        if previous is not None:
             add(
                 "abilities",
                 "high",

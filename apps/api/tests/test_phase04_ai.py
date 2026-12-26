@@ -548,3 +548,15 @@ def test_scene_location_reaches_the_prompt_in_a_large_universe(
     }
     assert client.post(f"{base}/interactions", json=body).status_code == 201
     assert "Location: Zenith" in ai.prompt
+
+
+def test_guardian_compares_every_record_of_an_ability(
+    client: TestClient, world: tuple[Tenant, str]
+) -> None:
+    _, base = world
+    url = f"{base}/characters/{make_character(client, base, 'Mira')['entity']['id']}"
+    for state in ("latent", "has", "cannot"):
+        res = client.post(f"{url}/abilities", json={"name": "Flight", "status": state})
+        assert res.status_code == 201, res.text
+    report = client.post(f"{url}/consistency-reports", json={}).json()
+    assert [f["area"] for f in report["findings"]] == ["abilities"]
