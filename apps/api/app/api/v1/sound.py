@@ -38,6 +38,7 @@ router = APIRouter(
     tags=["sound"],
     responses=API_ERROR_RESPONSES,
 )
+EXPORT_BYTES = 300 * 1024 * 1024
 PRIVATE = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
 
 
@@ -57,11 +58,13 @@ def speech(request: Request) -> SpeechProvider:
     return provider
 
 
-async def limit(request: Request, d: Desk, count: int) -> None:
+async def limit(
+    request: Request, d: Desk, count: int, name: str = "speech", hourly: int = 300
+) -> None:
     limiter = request.app.state.rate_limiter
     for scope_name, key, ceiling, window in (
-        ("speech_user", d.actor, 300, 3600),
-        ("speech_org", d.universe.organization_id, 2000, 86400),
+        (f"{name}_user", d.actor, hourly, 3600),
+        (f"{name}_org", d.universe.organization_id, 2000, 86400),
     ):
         for _ in range(count):
             hit = await limiter.hit(
@@ -70,7 +73,7 @@ async def limit(request: Request, d: Desk, count: int) -> None:
             if not hit.allowed:
                 raise AppError(
                     "rate_limited",
-                    "Voice generation limit reached; please wait before retrying",
+                    "Limit reached; please wait before retrying",
                     429,
                     headers={"Retry-After": str(hit.retry_after_s)},
                 )
@@ -327,7 +330,11 @@ async def export_sound(
     reel = svc.reel_of(p, await svc.read(d, p))
     if not duration(reel):
         raise svc.invalid("Add audio to the timeline and save it first")
-    sources = {k: a.storage_key for k, a in (await media(d, asset_ids(reel))).items()}
+    files = await media(d, asset_ids(reel))
+    if sum(a.size_bytes for a in files.values()) > EXPORT_BYTES:
+        raise svc.invalid("This timeline uses more than 300 MiB of files to export")
+    await limit(request, d, 1, "sound_export", 60)
+    sources = {k: a.storage_key for k, a in files.items()}
     await d.db.commit()
     storage = request.app.state.storage
     busy: asyncio.Semaphore = request.app.state.audio_exports
