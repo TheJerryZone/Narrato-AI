@@ -18,6 +18,14 @@ const pages = () =>
     "Sea",
   );
 describe("Manuscript exchange", () => {
+  it("moves a standalone scene past a chapter and its children", () => {
+    const scene = section("scene", "Prologue");
+    const items = [scene, ...pages()];
+    const ids = reorder(items, scene, 1)!;
+    expect(ordered(ids.map((id) => items.find((i) => i.id === id)!))[2]).toBe(
+      scene,
+    );
+  });
   it("splits long novels without losing prose or splitting surrogate pairs", () => {
     const novel = "a".repeat(499999) + "𐀀" + "b".repeat(500002);
     const parts = importText(novel, "Novel");

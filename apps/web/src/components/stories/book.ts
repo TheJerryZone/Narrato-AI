@@ -218,8 +218,11 @@ export function ordered(items: Item[], root?: string): Item[] {
   return walk(root || "");
 }
 export function reorder(items: Item[], item: Item, dir: number) {
+  const group = (i: Item) => (i.kind === "scene" ? "chapter" : i.kind);
   const peers = items.filter(
-    (i) => i.kind === item.kind && i.parent_id === item.parent_id,
+    (i) =>
+      group(i) === group(item) &&
+      (i.parent_id ?? null) === (item.parent_id ?? null),
   );
   const other = peers[peers.indexOf(item) + dir];
   if (!other) return null;
