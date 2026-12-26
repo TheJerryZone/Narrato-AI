@@ -128,3 +128,108 @@ def test_isolation_review(client, book):
     set_role(tenant, "owner")
     assert change(client, url, d, "accept", source_id=proposal["id"]).is_success
     assert client.get(url).json()["items"][-1]["body"] == "Review"
+
+
+@pytest.fixture
+def scripted(client):
+    from app.ai.factory import get_optional_ai_provider
+    from tests.test_phase04_ai import Scripted
+
+    p = Scripted()
+    client.app.dependency_overrides[get_optional_ai_provider] = lambda: p
+    return p
+
+
+def write(client, url, d, task, **kwargs):
+    return client.post(
+        url + "/writing",
+        json={
+            "branch_id": d["branch_id"],
+            "expected_version": d["head"]["version"],
+            "item_id": d["items"][-1]["id"],
+            "task": task,
+            **kwargs,
+        },
+    )
+
+
+def test_voice_and_context(client, book, scripted):
+    _, url, d = book
+    scene = d["items"][-1]
+    scripted.reply = {"text": "ARI: Aye.", "references": [scene["id"], "fabricated"]}
+    answer = write(client, url, d, "dialogue")
+    assert answer.is_success, answer.text
+    assert len(answer.json()["sources"]) == 1
+    assert "Nautical" in scripted.prompt and "Port" in scripted.prompt
+    now = client.get(url).json()
+    assert now["items"] == d["items"]
+    assert change(client, url, d, "accept", source_id=now["notes"][0]["id"]).is_success
+    assert client.get(url).json()["items"][-1]["dialogue"] == "ARI: Aye."
+
+
+def test_rewrite_stale(client, book, scripted):
+    _, url, d = book
+    scripted.reply = {"text": "lifted"}
+    assert write(client, url, d, "rewrite", selection="weighed", start=5).is_success
+    proposal = client.get(url).json()["notes"][0]
+    assert proposal["proposal"][0]["body"] == "They lifted anchor."
+    assert change(client, url, d, "checkpoint", note="before").is_success
+    assert (
+        change(
+            client, url, client.get(url).json(), "accept", source_id=proposal["id"]
+        ).status_code
+        == 409
+    )
+
+
+def test_provider_failures(client, book, scripted):
+    from app.ai.types import AIProviderError
+
+    _, url, d = book
+    for reply in (AIProviderError("busy", "unavailable"), {}, {"text": ""}):
+        scripted.reply = reply
+        assert write(client, url, d, "scene").status_code == 503
+    assert client.get(url).json() == d
+
+
+def test_guardian(client, book, scripted):
+    _, url, d = book
+    scripted.reply = {
+        "issues": [
+            dict(
+                area="Character",
+                severity="low",
+                explanation="Check.",
+                solution="Motivate.",
+                references=[x],
+            )
+            for x in ("invented", d["items"][-1]["id"])
+        ]
+    }
+    assert write(client, url, d, "guardian").is_success
+    notes = client.get(url).json()["notes"]
+    assert len(notes) == 1 and notes[0]["evidence"][0]["excerpt"].startswith(
+        "They weighed"
+    )
+    assert change(
+        client, url, d, "finding", source_id=notes[0]["id"], decision="intentional"
+    ).is_success
+
+
+def test_large_outline(client, book, scripted):
+    _, url, d = book
+    base = url.rsplit("/", 1)[0]
+    items = d["items"] + [
+        dict(title=f"Page {i}", kind="scene", body="old words " * 2000)
+        for i in range(100)
+    ]
+    card = client.post(base, json={"items": items})
+    assert card.is_success, card.text
+    new = base + "/" + card.json()["id"]
+    doc = client.get(new).json()
+    scripted.reply = {"beats": [{"title": "Hook", "text": "The first bell."}]}
+    assert write(client, new, doc, "blueprint").is_success
+    assert len(scripted.prompt) < 24500
+    proposal = client.get(new).json()["notes"][0]
+    assert change(client, new, doc, "accept", source_id=proposal["id"]).is_success
+    assert client.get(new).json()["items"][-1]["title"] == "Hook"

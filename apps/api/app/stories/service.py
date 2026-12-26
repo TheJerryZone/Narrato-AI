@@ -107,9 +107,7 @@ class Desk:
                         UniverseEntity.id.in_(refs),
                     )
                 )
-            )
-            .tuples()
-            .all()
+            ).all()
         )
         for i in items:
             if (

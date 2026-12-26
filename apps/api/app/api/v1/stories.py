@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.factory import get_optional_ai_provider
+from app.ai.provider import LLMProvider
 from app.auth.dependencies import get_principal
 from app.auth.principal import Principal
 from app.authz.catalog import PermissionKey
@@ -12,6 +14,7 @@ from app.db.session import get_db_session
 from app.models import Story
 from app.schemas.common import API_ERROR_RESPONSES
 from app.stories import schemas as s
+from app.stories.intelligence import write
 from app.stories.service import Desk
 
 router = APIRouter(
@@ -71,3 +74,13 @@ async def change_story(
     story_id: UUID, payload: s.Change, d: Desk = Depends(scope)
 ) -> s.Stamp:
     return await d.change(story_id, payload)
+
+
+@router.post("/{story_id}/writing")
+async def story_writing(
+    story_id: UUID,
+    payload: s.WritingRequest,
+    d: Desk = Depends(scope),
+    provider: LLMProvider | None = Depends(get_optional_ai_provider),
+) -> s.Answer:
+    return await write(d, story_id, payload, provider)
