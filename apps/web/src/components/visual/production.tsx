@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Undo2, Redo2, Save, Clapperboard } from "lucide-react";
 import { architectFetch } from "../architect/architect-client";
 import {
@@ -60,6 +60,49 @@ export function Production({
       !["canvas", "strip"].includes(room) || p.vertical === (room === "strip"),
   ) as Page[];
   const page = visible.find((p) => p.id === sheet) ?? visible[0];
+  const reconcile = useEffectEvent((latest: Studio, art: Asset[]) => {
+    if (busy || guard.current || latest.project.version < project.version)
+      return;
+    setAssets(art);
+    if (latest.project.version === project.version) {
+      setStudio({ ...latest, board: studio.board });
+    } else if (!dirty) {
+      setStudio(latest);
+      setBoard(latest.board as Board);
+      undo([]);
+      redo([]);
+    } else
+      fail(
+        "A newer cut is available. Download your draft before discarding changes.",
+      );
+  });
+  useEffect(() => {
+    // Back navigation can reuse a cached server component from before the last save.
+    const controller = new AbortController();
+    const { signal } = controller;
+    function sync() {
+      void Promise.all([
+        architectFetch<Studio>(path, { signal }),
+        architectFetch<Asset[]>(`universes/${world.id}/assets`, { signal }),
+      ])
+        .then(([latest, art]) => {
+          if (!signal.aborted) reconcile(latest, art);
+        })
+        .catch(() => {
+          if (!signal.aborted)
+            fail("Could not verify the latest saved cut. Reload to retry.");
+        });
+    }
+    function restored(event: PageTransitionEvent) {
+      if (event.persisted) sync();
+    }
+    sync();
+    window.addEventListener("pageshow", restored);
+    return () => {
+      controller.abort();
+      window.removeEventListener("pageshow", restored);
+    };
+  }, [path, world.id]);
   const running = studio.jobs.some((j) =>
     ["queued", "running"].includes(j.status),
   );

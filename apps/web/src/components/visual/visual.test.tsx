@@ -91,7 +91,7 @@ describe("Production geometry", () => {
     expect(activeLook(list, "b", 5)).toBeUndefined();
   });
 });
-function mount(edit = true) {
+function mount(edit = true, latest = 1) {
   const b = board();
   b.title = "Moon";
   const sc = scene();
@@ -128,6 +128,20 @@ function mount(edit = true) {
     conditioning: false,
     editing: false,
   };
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ...initial,
+            project: { ...initial.project, version: latest },
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(new Response("[]")),
+  );
   render(
     <Production
       initial={initial}
@@ -202,4 +216,17 @@ it("keeps the reader out of write controls", () => {
     within(screen.getByRole("navigation")).getByText(/Page Canvas/),
   );
   expect(screen.queryByText("+ Page")).toBeNull();
+});
+
+it("reconciles a cached project on return without discarding a local edit", async () => {
+  mount(true, 3);
+  await screen.findByText(/v3 · Saved/);
+});
+it("keeps a draft typed before background reconciliation finished", async () => {
+  mount(true, 3);
+  fireEvent.change(screen.getByLabelText("Panel title"), {
+    target: { value: "Unsent" },
+  });
+  await screen.findByText("Download draft");
+  expect(screen.getByLabelText("Panel title")).toHaveValue("Unsent");
 });
