@@ -230,12 +230,16 @@ export function reorder(items: Item[], item: Item, dir: number) {
     i.id === other.id ? item.id : i.id === item.id ? other.id : i.id,
   );
 }
-export function importText(text: string, title: string): Item[] {
+export function importText(
+  text: string,
+  title: string,
+  fountain = false,
+): Item[] {
   const items: Item[] = [];
   let current: Item | undefined, parent: string | undefined;
   for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
     const heading = /^(#{1,6})\s+(.+)$/.exec(line);
-    const forced = /^\.([^\s.].*)$/.exec(line);
+    const forced = fountain ? /^\.([^\s.].*)$/.exec(line) : null;
     const scene =
       forced ||
       (heading && heading[1].length >= 3) ||

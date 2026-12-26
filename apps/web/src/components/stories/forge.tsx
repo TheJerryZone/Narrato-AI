@@ -93,7 +93,9 @@ export function Shelf({
         update(root);
         setPages(items.slice(1));
       } else {
-        setPages(importText(text, name));
+        setPages(
+          importText(text, name, file.name.toLowerCase().endsWith(".fountain")),
+        );
         update({ ...brief, title: brief.title || name });
       }
     } catch (e) {

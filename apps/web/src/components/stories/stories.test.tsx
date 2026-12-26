@@ -18,6 +18,11 @@ const pages = () =>
     "Sea",
   );
 describe("Manuscript exchange", () => {
+  it("does not parse leading periods as forced scenes outside Fountain", () => {
+    expect(importText("## One\n.Keep the punctuation", "Sea")[0].body).toBe(
+      ".Keep the punctuation\n",
+    );
+  });
   it("keeps chapter continuations before child scenes even in chapter-only exports", () => {
     const items = importText(
       "## One\n" + "x".repeat(500000) + "End of chapter\n### Night\nAt sea.",
@@ -54,7 +59,7 @@ describe("Manuscript exchange", () => {
     expect(manuscript(items, "md")).toContain("A *signal*.");
     expect(manuscript(items, "txt", items[0])).not.toContain("Listen");
     expect(manuscript(items, "fountain")).toContain("ARI\nListen.");
-    const result = importText(manuscript(items, "fountain"), "Sea");
+    const result = importText(manuscript(items, "fountain"), "Sea", true);
     expect(result.map((x) => [x.kind, x.title])).toEqual(
       items.map((x) => [x.kind, x.title]),
     );
