@@ -138,7 +138,7 @@ async def bring(d: Desk, p: AudioProject, section_id: UUID, narration: bool) -> 
     everyone = {key: name for key, name in rows.all()}
     held = await lines(d, p, lock=True)
     # Counted, so a line spoken twice in a scene is imported twice.
-    known = Counter((x.section_id, x.text) for x in held)
+    known = Counter((x.section_id, x.text, x.narrator) for x in held)
     end = max((x.position for x in held), default=-1) + 1
     fresh: list[DialogueLine] = []
     for x in sections:
@@ -153,8 +153,9 @@ async def bring(d: Desk, p: AudioProject, section_id: UUID, narration: bool) -> 
             )
             if found.narrator and not narration:
                 continue
-            if known[(x.id, found.text)]:
-                known[(x.id, found.text)] -= 1
+            same = (x.id, found.text, found.narrator)
+            if known[same]:
+                known[same] -= 1
                 continue
             fresh.append(
                 DialogueLine(

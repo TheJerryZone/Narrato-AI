@@ -170,6 +170,21 @@ def test_import_edit_and_order(client, sound):
     assert bad.status_code == 409
 
 
+def test_narration_can_be_added_after_matching_dialogue(client, sound):
+    base, scene = sound["base"], str(uuid4())
+    items = [
+        dict(kind="brief", title="Echo", settings={}),
+        dict(
+            kind="scene", title="E", id=scene, body="Silence.", dialogue="Sol: Silence."
+        ),
+    ]
+    story = client.post(base + "/stories", json={"items": items}).json()["id"]
+    body = dict(title="E", story_id=story, section_id=scene, narration=False)
+    s = {"path": f"{base}/sound/{client.post(base + '/sound', json=body).json()['id']}"}
+    assert client.post(s["path"] + "/import", json={"section_id": scene}).json() == 1
+    assert [x["speaker"] for x in studio(client, s)["lines"]] == ["Sol", "Narrator"]
+
+
 def test_profiles_are_one_per_speaker(client, sound):
     r = client.put(
         sound["base"] + "/sound/profiles",
@@ -414,6 +429,8 @@ def test_prose_follows_the_attribution():
     assert who("When Sol left, Mira said to him, “Wait.”") == [mira]
     assert who("“I will,” said Sol. “Mira, look at me.”") == [sol, sol]
     assert who("“Stop,” Rhea said. Sol turned.") == [rhea]
+    assert who("“Wait,” Dr. Rhea said.") == [rhea]
+    assert who("“Wait,” Mira, staring at Sol, said.") == [mira]
     assert who("“Mira, stop!” The lamp fell.") == [None]
 
 
