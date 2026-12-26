@@ -10,9 +10,9 @@ import {
 } from "@/config/navigation";
 
 describe("navigation", () => {
-  it("defines eleven unique rail destinations with valid environments", () => {
-    expect(navigationItems).toHaveLength(11);
-    expect(new Set(navigationItems.map((item) => item.href)).size).toBe(11);
+  it("defines twelve unique rail destinations with valid environments", () => {
+    expect(navigationItems).toHaveLength(12);
+    expect(new Set(navigationItems.map((item) => item.href)).size).toBe(12);
     expect(
       navigationItems.every((item) =>
         Object.hasOwn(ENVIRONMENT_LABELS, item.environment),
