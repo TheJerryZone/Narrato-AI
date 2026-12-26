@@ -34,6 +34,7 @@ export function ChapterReader({
   const flow = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const place = useRef(start);
+  const furthest = useRef(start);
   const sent = useRef<number | null>(null);
   const [mode, setMode] = useState<Mode>(data.vertical ? "scroll" : "single");
   const [page, turn] = useState(() =>
@@ -44,24 +45,27 @@ export function ChapterReader({
   const [percent, show] = useState(Math.round(start * 100));
   const [note, say] = useState("");
   const [full, setFull] = useState(false);
+  const scrolling = format === "text" || (format === "pages" && mode === "scroll");
   const paged = format === "pages" && mode !== "scroll";
   const step = mode === "double" ? 2 : 1;
 
   const move = useCallback((value: number) => {
     place.current = clamp(value);
+    furthest.current = Math.max(furthest.current, place.current);
     show(Math.round(place.current * 100));
   }, []);
 
   const save = useCallback(
     (leaving = false) => {
-      if (version || !format || sent.current === place.current) return;
-      const value = place.current;
+      // Scrolling back up to leave a chapter must not lose the place.
+      const value = scrolling ? furthest.current : place.current;
+      if (version || !format || sent.current === value) return;
       sent.current = value;
       readingFetch(`${base}/progress`, "PUT", { position: value }, leaving).catch(() => {
         sent.current = null;
       });
     },
-    [base, format, version],
+    [base, format, version, scrolling],
   );
 
   // Two seconds on the page counts as opening it.
@@ -79,14 +83,18 @@ export function ChapterReader({
     };
   }, [save]);
 
-  const scrolling = format === "text" || (format === "pages" && mode === "scroll");
   useEffect(() => {
     if (!scrolling) return;
+    // Changing full screen scrolls things before `jump` restores the place.
+    let shown = document.fullscreenElement;
+    const changing = () => document.fullscreenElement !== shown;
     const measure = () => {
+      if (changing()) return;
       const box = flow.current?.getBoundingClientRect();
       if (box?.height) move((window.innerHeight - box.top) / box.height);
     };
     const jump = () => {
+      shown = document.fullscreenElement;
       const box = flow.current?.getBoundingClientRect();
       if (!box || place.current <= 0) return;
       const top = box.top + box.height * place.current - window.innerHeight;
@@ -99,7 +107,7 @@ export function ChapterReader({
     const resize = () => {
       if (window.innerWidth === width) return;
       width = window.innerWidth;
-      jump();
+      if (!changing()) jump();
     };
     // Full screen scrolls the reader itself, and scroll events do not bubble.
     const options = { passive: true, capture: true };

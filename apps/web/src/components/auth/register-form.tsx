@@ -253,7 +253,7 @@ export function RegisterForm({
           </button>
         ) : (
           <AuthSubmit pending={pending} pendingLabel="Founding your studio…">
-            {invitation ? "Create account and join" : "Create studio"}
+            {invitation ? "Create account and join" : reader ? "Create account" : "Create studio"}
           </AuthSubmit>
         )}
       </div>

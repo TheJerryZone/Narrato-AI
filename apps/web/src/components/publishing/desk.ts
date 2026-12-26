@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import type { Schema, World } from "../stories/book";
 
 export type { Schema, World };
@@ -24,7 +24,10 @@ export const json = (method: string, body?: unknown): RequestInit => ({
 /** Runs one action at a time, then reloads the page's data. */
 export function useRun() {
   const router = useRouter();
-  const [busy, wait] = useState(false);
+  const [working, wait] = useState(false);
+  // Stay busy until the new data is on the page, so the next action uses it.
+  const [loading, reload] = useTransition();
+  const busy = working || loading;
   const [note, say] = useState("");
   const [error, fail] = useState("");
   const run: Run = async (fn, done = "") => {
@@ -34,7 +37,7 @@ export function useRun() {
     try {
       await fn();
       say(done);
-      router.refresh();
+      reload(() => router.refresh());
       return true;
     } catch (e) {
       fail((e as Error).message);

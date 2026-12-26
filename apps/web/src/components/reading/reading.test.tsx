@@ -86,3 +86,23 @@ it("never records previews or locked chapters", async () => {
   await act(() => vi.advanceTimersByTimeAsync(9000));
   expect(calls()).toEqual([]);
 });
+
+it("keeps the furthest place when a reader scrolls back up to leave", async () => {
+  let top = 0;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    () => ({ top, height: window.innerHeight * 10 }) as DOMRect,
+  );
+  const data = chapter({ format: "text", pages: [], blocks: [{ kind: "text", text: "Hi" }] });
+  const { unmount } = render(<ChapterReader slug="moon" data={data} signedIn start={0} />);
+  const scroll = (to: number) => {
+    top = -window.innerHeight * to;
+    fireEvent.scroll(window);
+  };
+  scroll(5);
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  scroll(0);
+  expect(screen.getByLabelText("Reading progress").getAttribute("value")).toBe("10");
+  unmount();
+  expect(calls().map((c) => c[1])).toEqual([{ position: 0.6 }]);
+  vi.restoreAllMocks();
+});
