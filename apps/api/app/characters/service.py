@@ -641,6 +641,7 @@ async def create_variant(
     original: UniverseEntity,
     payload: VariantCreate,
     actor_user_id: UUID | None,
+    can_approve: bool,
 ) -> UniverseEntity:
     source_profile = await get_profile(session, original)
     variant = await create_entity(
@@ -676,6 +677,8 @@ async def create_variant(
                 for column in model.__table__.columns
                 if column.key not in skipped
             }
+            if not can_approve and values.get("truth_status") == TruthStatus.CANON:
+                values["truth_status"] = TruthStatus.UNVERIFIED
             session.add(model(character_id=variant.id, **values))
     session.add(
         CharacterVariant(

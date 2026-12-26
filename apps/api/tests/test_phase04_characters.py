@@ -349,3 +349,18 @@ def test_roles_limit_what_people_can_do(
     assert (
         client.patch(f"{url}/profile", json={"expected_version": 1}).status_code == 403
     )
+
+
+def test_a_writers_variant_cannot_carry_canon_memories(
+    client: TestClient, world: tuple[Tenant, str]
+) -> None:
+    tenant, base = world
+    url = f"{base}/characters/{make_character(client, base, 'Mira')['entity']['id']}"
+    memory = {"title": "Fire", "content": "It burned", "category": "childhood"}
+    client.post(f"{url}/memories", json={**memory, "truth_status": "canon"})
+    body = {"name": "Copy", "kind": "future"}
+    kept = client.post(f"{url}/variants", json=body).json()
+    assert kept["memories"][0]["truth_status"] == "canon"
+    set_role(tenant, "writer")
+    copy = client.post(f"{url}/variants", json={**body, "name": "Copy 2"}).json()
+    assert copy["memories"][0]["truth_status"] == "unverified"

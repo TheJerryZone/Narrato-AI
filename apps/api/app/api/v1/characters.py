@@ -370,6 +370,7 @@ async def post_variant(
         original=original,
         payload=payload,
         actor_user_id=scope.user_id,
+        can_approve=scope.can_approve,
     )
     return await _dossier(scope, variant.id)
 
