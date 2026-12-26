@@ -86,11 +86,7 @@ export function ChapterReader({
       const box = flow.current?.getBoundingClientRect();
       if (box?.height) move((window.innerHeight - box.top) / box.height);
     };
-    let shown = document.fullscreenElement;
-    // Entering or leaving full screen resizes first; jump restores the place after.
-    const resize = () => document.fullscreenElement === shown && measure();
     const jump = () => {
-      shown = document.fullscreenElement;
       const box = flow.current?.getBoundingClientRect();
       if (!box || place.current <= 0) return;
       const top = box.top + box.height * place.current - window.innerHeight;
@@ -98,6 +94,13 @@ export function ChapterReader({
     };
     jump();
     measure();
+    // A new width reflows the chapter, so return to the same place in it.
+    let width = window.innerWidth;
+    const resize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      jump();
+    };
     // Full screen scrolls the reader itself, and scroll events do not bubble.
     const options = { passive: true, capture: true };
     window.addEventListener("scroll", measure, options);
