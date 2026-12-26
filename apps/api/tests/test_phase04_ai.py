@@ -515,14 +515,15 @@ def test_export_survives_deleted_links_and_cast(
     )
     joss = make_character(client, base, "Joss")["entity"]["id"]
     ai.reply = {"transcript": [{"speaker_id": joss, "line": "Goodbye"}]}
-    client.post(
-        f"{base}/interactions",
-        json={
-            "participant_ids": [mira, joss],
-            "scenario": "Parting",
-            "knowledge": {joss: "It ends"},
-        },
-    )
+    for scenario in ("Parting", "Earlier"):
+        client.post(
+            f"{base}/interactions",
+            json={
+                "participant_ids": [mira, joss],
+                "scenario": scenario,
+                "knowledge": {joss: "It ends"},
+            },
+        )
     for gone in (place, joss):
         assert client.delete(f"{base}/entities/{gone}").status_code in (200, 204)
 
@@ -531,7 +532,8 @@ def test_export_survives_deleted_links_and_cast(
     imported = client.post(target, json=doc)
     assert imported.status_code == 201, imported.text
     copy = f"/api/v1/universes/{imported.json()['universe_id']}"
-    scene = client.get(f"{copy}/interactions").json()[0]
+    scene, other = client.get(f"{copy}/interactions").json()
+    assert scene["participants"] == other["participants"]
     assert scene["transcript"][0]["line"] == "Goodbye"
     assert scene["transcript"][0]["speaker_id"] == scene["participants"][1]
     assert scene["participants"][1] != joss
