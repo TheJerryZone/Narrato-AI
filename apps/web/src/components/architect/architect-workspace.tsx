@@ -11,7 +11,9 @@ import {
   Network,
   Scale,
   Sparkles,
+  UsersRound,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import {
   architectFetch,
@@ -153,6 +155,13 @@ export function ArchitectWorkspace({
               {label}
             </button>
           ))}
+          <Link
+            href={`/universes/${universeId}/characters`}
+            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-silver-400 transition hover:bg-white/[0.04] hover:text-silver-50"
+          >
+            <UsersRound size={14} aria-hidden="true" />
+            Characters
+          </Link>
         </nav>
 
         <button

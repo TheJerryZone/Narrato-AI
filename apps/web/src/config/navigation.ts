@@ -67,13 +67,8 @@ export const navigationItems: NavigationItem[] = [
     icon: UsersRound,
     group: "Create",
     environment: "archive",
-    status: "in_development",
+    status: "available",
     summary: "Build characters with clear motives and relationships.",
-    plannedCapabilities: [
-      "Character profiles and relationships",
-      "Voice and motivation guides",
-      "Cast continuity across stories",
-    ],
   },
   {
     id: "story-studio",
