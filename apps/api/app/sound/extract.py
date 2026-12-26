@@ -15,6 +15,8 @@ SCREEN = re.compile(r"^([^\W\d_][^a-z\n:.!?]{1,40}?)\s*(?:\(([^)]{1,60})\))?$")
 HEADING = re.compile(r"^(INT|EXT|INT/EXT|FADE|CUT|SCENE|ACT|CHAPTER)\b", re.I)
 QUOTE = re.compile(r"“([^”]+)”|\"([^\"]+)\"|「([^」]+)」|『([^』]+)』|«([^»]+)»")
 LIMIT = 600
+# Their full stops do not end a sentence.
+TITLE = re.compile(r"\b(Dr|Mrs?|Ms|St|Prof|Capt|Sgt|Lt|Col|Gen|Rev|[A-HJ-Z])\.")
 SAYS = re.compile(
     r"\b(?:said|says|ask(?:s|ed)|repl(?:ies|ied)|answer(?:s|ed)|whisper(?:s|ed)|"
     r"shout(?:s|ed)|yell(?:s|ed)|mutter(?:s|ed)|murmur(?:s|ed)|call(?:s|ed)|"
@@ -77,7 +79,9 @@ class Cast:
     def nearest(self, text: str) -> UUID | None:
         """The character named closest to the speech verb, or else named first."""
         verb = SAYS.search(text)
-        at = verb.start() if verb else 0
+        # "Mira, staring at Sol, said": an aside separates the speaker from the verb.
+        aside = verb and text[: verb.start()].rstrip().endswith(",")
+        at = verb.start() if verb and not aside else 0
         best: tuple[int, UUID] | None = None
         for alias, key in self.keys.items():
             if key is None:
@@ -111,6 +115,7 @@ def unquoted(text: str) -> str:
 
 def attributed(left: str, right: str, casts: list[Cast]) -> tuple[UUID, str] | None:
     """Read the sentences touching a quote, starting with the one that names it."""
+    left, right = (TITLE.sub(r"\1 ", x) for x in (left, right))
     before = re.split(r"[.!?…。！？]\s*(?=\S)", left)[-1]
     after = re.split(r"(?<=[.!?…。！？])", right.lstrip())[0]
     parts = (
