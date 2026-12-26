@@ -251,9 +251,11 @@ def shaken(reel: Reel, at: int, camera: Keyframe) -> Keyframe:
     return camera.model_copy(update={"x": camera.x + dx, "y": camera.y + dy})
 
 
-def caption(canvas: Image.Image, text: str, color: str, alpha: float) -> None:
+def caption(canvas: Image.Image, text: str, color: str, alpha: float, row: int) -> int:
+    """Draw above the captions already placed and return the rows used."""
     w, h = canvas.size
-    font = typeface(max(12, h // 22))
+    size = max(12, h // 22)
+    font = typeface(size)
     pen = ImageDraw.Draw(canvas)
     lines: list[str] = []
     for part in text.splitlines():
@@ -273,18 +275,21 @@ def caption(canvas: Image.Image, text: str, color: str, alpha: float) -> None:
                 lines.append(line[:cut])
                 line = line[cut:]
         lines.append(line)
+    lines = lines[-4:]
     layer = Image.new("RGBA", canvas.size)
-    ImageDraw.Draw(layer).multiline_text(
-        (w / 2, h * 0.94),
-        "\n".join(lines[-4:]),
-        font=font,
-        anchor="md",
-        align="center",
-        fill=(*ImageColor.getrgb(color)[:3], int(255 * alpha)),
-        stroke_width=max(2, h // 240),
-        stroke_fill=(0, 0, 0, int(230 * alpha)),
-    )
+    pen = ImageDraw.Draw(layer)
+    for i, line in enumerate(reversed(lines)):
+        pen.text(
+            (w / 2, h * 0.93 - (row + i) * size * 1.25),
+            line,
+            font=font,
+            anchor="ms",
+            fill=(*ImageColor.getrgb(color)[:3], int(255 * alpha)),
+            stroke_width=max(2, h // 240),
+            stroke_fill=(0, 0, 0, int(230 * alpha)),
+        )
     canvas.alpha_composite(layer)
+    return len(lines)
 
 
 def transition(canvas: Image.Image, reel: Reel, at: int) -> Image.Image:
@@ -337,8 +342,9 @@ def frame(reel: Reel, at: int, size: tuple[int, int], source: Source) -> Image.I
                 elif art:
                     place(canvas, art, k, camera, clip.depth, alpha)
     canvas = transition(canvas, reel, at)
-    for clip, alpha in captions:
-        caption(canvas, clip.text, clip.color, alpha)
+    row = 0
+    for clip, alpha in sorted(captions, key=lambda x: x[0].start, reverse=True):
+        row += caption(canvas, clip.text, clip.color, alpha, row)
     return canvas
 
 

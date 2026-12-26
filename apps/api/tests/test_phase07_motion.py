@@ -334,3 +334,19 @@ def test_output_uses_the_requested_height():
     reel = Reel(title="A", technique="B")
     assert output_size(reel, 1080) == (1920, 1080)
     assert output_size(reel, 360) == (640, 360)
+
+
+def test_simultaneous_captions_stack():
+    def lit(*lines):
+        clips = [
+            dict(title="L", text=x, start=i, length=1000, color="#ff0000")
+            for i, x in enumerate(lines)
+        ]
+        tracks = [dict(title="D", kind="dialogue", clips=clips)]
+        reel = Reel(title="A", technique="B", tracks=tracks)
+        red = frame(reel, 500, (640, 360), lambda *_: None).getchannel("R")
+        return red.point(lambda v: 255 if v > 200 else 0).getbbox()
+
+    one, two = lit("Mist"), lit("Mist", "Mist")
+    assert two[3] == one[3]
+    assert two[3] - two[1] > (one[3] - one[1]) * 1.8

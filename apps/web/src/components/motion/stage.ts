@@ -279,7 +279,7 @@ export function wrap(pen: Pick<Pen, "measureText">, text: string, max: number) {
   }
   return lines;
 }
-function caption(pen: Pen, c: Clip, alpha: number) {
+function caption(pen: Pen, c: Clip, alpha: number, row: number) {
   const { width: w, height: h } = pen.canvas,
     size = Math.max(12, Math.floor(h / 22));
   pen.save();
@@ -292,11 +292,12 @@ function caption(pen: Pen, c: Clip, alpha: number) {
   pen.fillStyle = c.color;
   const lines = wrap(pen, c.text, w * 0.84).slice(-4);
   lines.forEach((line, i) => {
-    const y = h * 0.93 - (lines.length - 1 - i) * size * 1.25;
+    const y = h * 0.93 - (row + lines.length - 1 - i) * size * 1.25;
     pen.strokeText(line, w / 2, y);
     pen.fillText(line, w / 2, y);
   });
   pen.restore();
+  return lines.length;
 }
 function transition(pen: Pen, r: Reel, at: number) {
   let start = 0;
@@ -341,5 +342,8 @@ export function draw(pen: Pen, r: Reel, at: number, source: Source) {
     }
   }
   transition(pen, r, at);
-  for (const [c, alpha] of lines) caption(pen, c, alpha);
+  // Overlapping captions stack, with the newest at the bottom.
+  let row = 0;
+  for (const [c, alpha] of lines.sort((a, b) => b[0].start - a[0].start))
+    row += caption(pen, c, alpha, row);
 }
