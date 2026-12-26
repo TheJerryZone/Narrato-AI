@@ -105,7 +105,7 @@ export async function registerAction(
   const organizationName = value(formData, "organization_name");
   const organizationType = value(formData, "organization_type");
   const invitationToken = value(formData, "invitation_token");
-  const reader = formData.get("reader") === "true";
+  const reader = !invitationToken && formData.get("reader") === "true";
   const values = { full_name: fullName, email };
 
   if (typeof password !== "string" || password.length < 12) {
@@ -146,10 +146,11 @@ export async function registerAction(
       email,
       password,
       accept_terms: true,
+      reader,
       ...(invitationToken
         ? { invitation_token: invitationToken }
         : reader
-          ? { reader: true }
+          ? {}
           : {
             organization: {
               name: organizationName,
