@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.ai.factory import get_ai_provider, get_optional_ai_provider
+from app.ai.gemini import _sanitize_gemini_schema
 from app.ai.images import (
     GeminiImageProvider,
     GeneratedImage,
@@ -578,3 +579,17 @@ def test_guardian_compares_every_record_of_an_ability(
         assert res.status_code == 201, res.text
     report = client.post(f"{url}/consistency-reports", json={}).json()
     assert [f["area"] for f in report["findings"]] == ["abilities"]
+
+
+def test_gemini_schema_keeps_properties_named_like_keywords() -> None:
+    schema = {
+        "title": "Memory",
+        "type": "object",
+        "properties": {"title": {"type": "string", "title": "Title"}},
+        "required": ["title"],
+    }
+    assert _sanitize_gemini_schema(schema) == {
+        "type": "object",
+        "properties": {"title": {"type": "string"}},
+        "required": ["title"],
+    }
