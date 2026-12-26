@@ -15,6 +15,12 @@ SCREEN = re.compile(r"^([^\W\d_][^a-z\n:.!?]{1,40}?)\s*(?:\(([^)]{1,60})\))?$")
 HEADING = re.compile(r"^(INT|EXT|INT/EXT|FADE|CUT|SCENE|ACT|CHAPTER)\b", re.I)
 QUOTE = re.compile(r"“([^”]+)”|\"([^\"]+)\"|「([^」]+)」|『([^』]+)』|«([^»]+)»")
 LIMIT = 600
+SAYS = re.compile(
+    r"\b(?:said|says|ask(?:s|ed)|repl(?:ies|ied)|answer(?:s|ed)|whisper(?:s|ed)|"
+    r"shout(?:s|ed)|yell(?:s|ed)|mutter(?:s|ed)|murmur(?:s|ed)|call(?:s|ed)|"
+    r"cr(?:ies|ied)|add(?:s|ed)|continue[sd]|told|tells)\b",
+    re.I,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,8 +74,10 @@ class Cast:
     def match(self, name: str) -> UUID | None:
         return self.keys.get(name.casefold().strip())
 
-    def nearest(self, text: str, at: int) -> UUID | None:
-        """The character named closest to the quote in its paragraph."""
+    def nearest(self, text: str) -> UUID | None:
+        """The character named closest to the speech verb, or else named first."""
+        verb = SAYS.search(text)
+        at = verb.start() if verb else 0
         best: tuple[int, UUID] | None = None
         for alias, key in self.keys.items():
             if key is None:
@@ -101,7 +109,21 @@ def unquoted(text: str) -> str:
     return next(g for g in m.groups() if g) if m else text.strip()
 
 
-def prose(text: str, cast: Cast) -> Iterable[Found]:
+def attributed(left: str, right: str, casts: list[Cast]) -> tuple[UUID, str] | None:
+    """Read the sentences touching a quote, starting with the one that names it."""
+    before = re.split(r"[.!?…。！？]\s*(?=\S)", left)[-1]
+    after = re.split(r"(?<=[.!?…。！？])", right.lstrip())[0]
+    parts = (
+        [before, after] if before.endswith((",", ":", "，", "：")) else [after, before]
+    )
+    for part in parts:
+        for cast in casts:
+            if key := cast.nearest(part):
+                return key, cast.names[key]
+    return None
+
+
+def prose(text: str, casts: list[Cast]) -> Iterable[Found]:
     end = 0
     for m in QUOTE.finditer(text):
         for part in pieces(text[end : m.start()]):
@@ -110,16 +132,16 @@ def prose(text: str, cast: Cast) -> Iterable[Found]:
         # Blank the quotes so names inside dialogue are not taken as the speaker.
         around = QUOTE.sub(lambda q: " " * len(q.group()), text)
         left, right = around[: m.start()].rstrip(), around[m.end() :]
-        spot = m.end() if right.strip() else len(left)
-        key = cast.nearest(around, spot)
+        who = attributed(left, right, casts)
         if spoken:
-            yield Found(spoken, cast.names[key] if key else "", key)
+            yield Found(spoken, who[1] if who else "", who[0] if who else None)
         end = m.end()
     for part in pieces(text[end:]):
         yield Found(part, "Narrator", narrator=True)
 
 
-def extract(text: str, cast: Cast) -> list[Found]:
+def extract(text: str, cast: Cast, wide: Cast | None = None) -> list[Found]:
+    """``wide`` is searched after ``cast`` for speakers the scene does not list."""
     found: list[Found] = []
     cue: tuple[str, str] | None = None
     rows = [plain(r) for r in text.splitlines()]
@@ -161,5 +183,5 @@ def extract(text: str, cast: Cast) -> list[Found]:
             continue
         if HEADING.match(row) and row == row.upper():
             continue
-        found += prose(row, cast)
+        found += prose(row, [cast, wide] if wide else [cast])
     return [f for f in found if re.search(r"\w", f.text)]
