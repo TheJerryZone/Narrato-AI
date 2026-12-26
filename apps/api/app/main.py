@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -17,6 +18,7 @@ from app.core.request_context import request_id_middleware
 from app.db.session import make_engine, make_session_factory
 from app.email.factory import build_email_sender
 from app.storage.factory import build_storage
+from app.visual.frames import worker
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -41,9 +43,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.ai_registry = build_ai_registry(configured_settings)
         application.state.image_provider = build_image_provider(configured_settings)
         application.state.image_last_error = None
+        application.state.frame_signal = asyncio.Event()
+        queue = (
+            asyncio.create_task(worker(application))
+            if application.state.image_provider
+            else None
+        )
         try:
             yield
         finally:
+            if queue:
+                queue.cancel()
+                await asyncio.gather(queue, return_exceptions=True)
             if redis_client is not None:
                 await redis_client.aclose()
             await engine.dispose()

@@ -15,6 +15,7 @@ from app.api.v1.organizations import router as organizations_router
 from app.api.v1.stories import router as stories_router
 from app.api.v1.transfer import router as transfer_router
 from app.api.v1.universes import router as universes_router
+from app.api.v1.visual import router as visual_router
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(auth_router)
@@ -32,3 +33,4 @@ router.include_router(character_ai_router)
 router.include_router(ai_router)
 router.include_router(stories_router)
 router.include_router(activity_router)
+router.include_router(visual_router)
