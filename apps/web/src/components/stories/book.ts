@@ -230,6 +230,9 @@ export function reorder(items: Item[], item: Item, dir: number) {
     i.id === other.id ? item.id : i.id === item.id ? other.id : i.id,
   );
 }
+function continuationTitle(title: string, part: number) {
+  return `${Array.from(title).slice(0, 220).join("")} · ${part}`;
+}
 export function importText(
   text: string,
   title: string,
@@ -283,7 +286,7 @@ export function importText(
               ? "Continuation"
               : "Inline continuation",
         parent_id: item.kind === "chapter" ? item.id : item.parent_id,
-        title: `${Array.from(item.title).slice(0, 220).join("")} · ${parts.length + 1}`,
+        title: continuationTitle(item.title, parts.length + 1),
         body: current.body.slice(end),
       };
       current.body = current.body.slice(0, end);
@@ -302,6 +305,7 @@ export function manuscript(
     ? [chapter, ...ordered(items, chapter.id)]
     : ordered(items);
   const pages: Item[] = [];
+  let part = 1;
   for (const page of group) {
     if (page.kind !== "chapter" && page.kind !== "scene") continue;
     const last = pages.at(-1);
@@ -310,8 +314,10 @@ export function manuscript(
       page.kind === "chapter" &&
       (page.style === "Continuation" || page.style === "Inline continuation") &&
       page.parent_id === last.id &&
+      page.title === continuationTitle(last.title, part + 1) &&
       !page.dialogue
     ) {
+      part++;
       const paragraphBreak =
         page.style === "Continuation" &&
         last.body &&
@@ -320,6 +326,7 @@ export function manuscript(
         !page.body.startsWith("\n");
       last.body += (paragraphBreak ? "\n\n" : "") + page.body;
     } else {
+      part = 1;
       pages.push({ ...page });
     }
   }

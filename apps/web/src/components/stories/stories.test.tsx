@@ -18,6 +18,15 @@ const pages = () =>
     "Sea",
   );
 describe("Manuscript exchange", () => {
+  it("exports custom child headings even when the type matches a split style", () => {
+    const parent = section("chapter", "Act I");
+    const child = {
+      ...section("chapter", "Descent"),
+      style: "Inline continuation",
+      parent_id: parent.id,
+    };
+    expect(manuscript([parent, child], "md")).toContain("## Descent");
+  });
   it("preserves a split paragraph after edits without separating a split word", () => {
     const items = importText("x".repeat(499999) + "\nNext.", "Novel");
     items[0].body = "New paragraph.";
