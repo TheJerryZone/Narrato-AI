@@ -50,9 +50,25 @@ from app.models.story import (
 )
 from app.models.universe import Universe, UniverseMembership
 from app.models.user import User
+from app.models.visual import (
+    ExportJob,
+    FrameJob,
+    StyleProfile,
+    VisualApproval,
+    VisualConsistencyReport,
+    VisualCut,
+    VisualProject,
+)
 from app.models.workspace import Workspace, WorkspaceMembership
 
 __all__ = [
+    "VisualProject",
+    "StyleProfile",
+    "VisualCut",
+    "VisualApproval",
+    "FrameJob",
+    "VisualConsistencyReport",
+    "ExportJob",
     "Story",
     "NarrativeBranch",
     "StoryVersion",

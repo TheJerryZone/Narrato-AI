@@ -38,6 +38,9 @@ class ImageProvider(Protocol):
 
 
 class GeminiImageProvider:
+    conditioning = True
+    editing = True
+
     def __init__(
         self,
         *,

@@ -17,6 +17,7 @@ class CompletionRequest:
     response_mime_type: Literal["text/plain", "application/json"] = "text/plain"
     response_schema: dict[str, Any] | None = None
     system: str | None = None
+    images: tuple[bytes, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

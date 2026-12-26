@@ -12,6 +12,7 @@ from app.core.errors import AppError, NotFoundError, PermissionDeniedError
 from app.models.architect import AtlasMap, UniverseAsset
 from app.models.enums import AssetKind
 from app.models.universe import Universe
+from app.models.visual import VisualAssetLink
 from app.schemas.architect import AssetRead, AssetUpdate
 from app.services.audit_service import record_event
 from app.storage.base import AssetStorage
@@ -230,6 +231,15 @@ async def delete_asset(
     if not can_manage and asset.uploaded_by_user_id != actor_user_id:
         raise PermissionDeniedError(
             "Only the uploader or a manager can delete this asset"
+        )
+    await session.refresh(asset, with_for_update={"key_share": True})
+    if await session.scalar(
+        select(VisualAssetLink.id).where(VisualAssetLink.asset_id == asset.id).limit(1)
+    ):
+        raise AppError(
+            "asset_in_use",
+            "Remove this image from active visual project cuts first",
+            409,
         )
     asset.deleted_at = datetime.now(UTC)
     await session.execute(

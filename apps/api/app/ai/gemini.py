@@ -1,5 +1,6 @@
 """Google Gemini LLM provider implementation."""
 
+import base64
 from typing import Any
 
 import httpx
@@ -45,6 +46,8 @@ def _sanitize_gemini_schema(schema: dict[str, Any]) -> dict[str, Any]:
 
 
 class GeminiProvider:
+    vision = True
+
     def __init__(
         self,
         *,
@@ -70,13 +73,22 @@ class GeminiProvider:
             f"https://generativelanguage.googleapis.com/v1beta/models/"
             f"{model}:generateContent"
         )
-        contents = [
+        contents: list[dict[str, Any]] = [
             {
                 "role": "model" if msg.role == "assistant" else "user",
                 "parts": [{"text": msg.content}],
             }
             for msg in request.messages
         ]
+        for data in request.images:
+            contents[-1]["parts"].append(
+                {
+                    "inlineData": {
+                        "mimeType": "image/jpeg",
+                        "data": base64.b64encode(data).decode(),
+                    }
+                }
+            )
         gen_config: dict[str, Any] = {}
         if request.temperature is not None:
             gen_config["temperature"] = request.temperature
