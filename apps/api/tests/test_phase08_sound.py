@@ -182,7 +182,14 @@ def test_narration_can_be_added_after_matching_dialogue(client, sound):
     body = dict(title="E", story_id=story, section_id=scene, narration=False)
     s = {"path": f"{base}/sound/{client.post(base + '/sound', json=body).json()['id']}"}
     assert client.post(s["path"] + "/import", json={"section_id": scene}).json() == 1
-    assert [x["speaker"] for x in studio(client, s)["lines"]] == ["Sol", "Narrator"]
+    lines = studio(client, s)["lines"]
+    assert [x["speaker"] for x in lines] == ["Sol", "Narrator"]
+    voiced = dict(
+        speaker="Mira", character_id=sound["mira"], text="Silence.", revision=1
+    )
+    url = f"{s['path']}/lines/{lines[1]['id']}"
+    assert client.put(url, json=voiced).status_code == 200
+    assert client.post(s["path"] + "/import", json={"section_id": scene}).json() == 0
 
 
 def test_profiles_are_one_per_speaker(client, sound):
@@ -431,6 +438,7 @@ def test_prose_follows_the_attribution():
     assert who("“Stop,” Rhea said. Sol turned.") == [rhea]
     assert who("“Wait,” Dr. Rhea said.") == [rhea]
     assert who("“Wait,” Mira, staring at Sol, said.") == [mira]
+    assert who("“Wait.” It came from Room B. Sol turned.") == [None]
     assert who("“Mira, stop!” The lamp fell.") == [None]
 
 

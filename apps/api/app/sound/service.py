@@ -147,15 +147,24 @@ async def bring(d: Desk, p: AudioProject, section_id: UUID, narration: bool) -> 
         # Prefer the scene's own cast, so shared surnames resolve correctly.
         local = {k: n for k, n in everyone.items() if k in x.characters}
         near, wide = Cast(local), Cast(everyone)
-        for found in [*extract(x.body, near, wide), *extract(x.dialogue, near, wide)]:
+        spoken = [*extract(x.body, near, wide), *extract(x.dialogue, near, wide)]
+        missing = []
+        for found in spoken:
+            same = (x.id, found.text, found.narrator)
+            if known[same]:
+                known[same] -= 1
+            else:
+                missing.append(found)
+        for found in missing:
+            # The speaker of an imported line may have been changed since.
+            changed = (x.id, found.text, not found.narrator)
+            if known[changed]:
+                known[changed] -= 1
+                continue
             key = found.character_id or (
                 None if found.narrator else wide.match(found.speaker)
             )
             if found.narrator and not narration:
-                continue
-            same = (x.id, found.text, found.narrator)
-            if known[same]:
-                known[same] -= 1
                 continue
             fresh.append(
                 DialogueLine(

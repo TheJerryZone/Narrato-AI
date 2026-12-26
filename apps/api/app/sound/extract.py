@@ -16,7 +16,7 @@ HEADING = re.compile(r"^(INT|EXT|INT/EXT|FADE|CUT|SCENE|ACT|CHAPTER)\b", re.I)
 QUOTE = re.compile(r"“([^”]+)”|\"([^\"]+)\"|「([^」]+)」|『([^』]+)』|«([^»]+)»")
 LIMIT = 600
 # Their full stops do not end a sentence.
-TITLE = re.compile(r"\b(Dr|Mrs?|Ms|St|Prof|Capt|Sgt|Lt|Col|Gen|Rev|[A-HJ-Z])\.")
+TITLE = re.compile(r"\b(Dr|Mrs?|Ms|St|Prof|Capt|Sgt|Lt|Col|Gen|Rev)\.")
 SAYS = re.compile(
     r"\b(?:said|says|ask(?:s|ed)|repl(?:ies|ied)|answer(?:s|ed)|whisper(?:s|ed)|"
     r"shout(?:s|ed)|yell(?:s|ed)|mutter(?:s|ed)|murmur(?:s|ed)|call(?:s|ed)|"
