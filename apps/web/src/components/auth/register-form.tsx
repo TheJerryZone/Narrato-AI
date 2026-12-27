@@ -44,8 +44,10 @@ function validateIdentity(values: Record<string, string>) {
 export function RegisterForm({
   invitation,
   next,
+  reader = false,
 }: {
   invitation?: InvitationContext;
+  reader?: boolean;
   next?: string;
 }) {
   const [state, action, pending] = useActionState(registerAction, initialAuthFormState);
@@ -70,7 +72,8 @@ export function RegisterForm({
     ...(serverErrorsDismissed ? {} : state.fieldErrors),
     ...clientErrors,
   };
-  const totalSteps = invitation ? 1 : 2;
+  const single = Boolean(invitation) || reader;
+  const totalSteps = single ? 1 : 2;
   const showIdentity =
     selectedStep === 1 || (serverIdentityErrors && !serverErrorsDismissed);
   const activeStep = showIdentity ? 1 : 2;
@@ -103,7 +106,7 @@ export function RegisterForm({
       className="space-y-7"
       noValidate
       onSubmit={(event) => {
-        if (invitation || !showIdentity) {
+        if (single || !showIdentity) {
           const errors = validateIdentity(values);
           if (Object.keys(errors).length) {
             event.preventDefault();
@@ -152,6 +155,7 @@ export function RegisterForm({
         </FormAlert>
       )}
 
+      {reader && <input type="hidden" name="reader" value="true" />}
       {invitation && <input type="hidden" name="invitation_token" value={invitation.token} />}
       {next && <input type="hidden" name="next" value={next} />}
       {!showIdentity &&
@@ -170,7 +174,7 @@ export function RegisterForm({
             transition={{ duration: 0.28 }}
           >
             <AuthField label="Full name" name="full_name" autoComplete="name" required value={values.full_name} onChange={update("full_name")} error={fieldErrors.full_name} />
-            <AuthField label="Work email" name="email" type="email" autoComplete="email" required readOnly={Boolean(invitation)} value={values.email} onChange={update("email")} error={fieldErrors.email} />
+            <AuthField label={reader ? "Email" : "Work email"} name="email" type="email" autoComplete="email" required readOnly={Boolean(invitation)} value={values.email} onChange={update("email")} error={fieldErrors.email} />
             <AuthField label="Password" name="password" type="password" autoComplete="new-password" required revealable hint="At least 12 characters." value={values.password} onChange={update("password")} error={fieldErrors.password} />
             <AuthField label="Confirm password" name="confirm_password" type="password" autoComplete="new-password" required revealable value={values.confirm_password} onChange={update("confirm_password")} error={fieldErrors.confirm_password} />
           </motion.div>
@@ -214,7 +218,7 @@ export function RegisterForm({
         )}
       </AnimatePresence>
 
-      {(invitation || !showIdentity) && (
+      {(single || !showIdentity) && (
         <div>
           <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-silver-400">
             <input type="checkbox" name="accept_terms" value="true" className="auth-check mt-1" required />
@@ -229,7 +233,7 @@ export function RegisterForm({
       )}
 
       <div className="flex items-center gap-3">
-        {!invitation && !showIdentity && (
+        {!single && !showIdentity && (
           <button
             type="button"
             onClick={() => setSelectedStep(1)}
@@ -239,7 +243,7 @@ export function RegisterForm({
             <ArrowLeft size={16} />
           </button>
         )}
-        {!invitation && showIdentity ? (
+        {!single && showIdentity ? (
           <button
             type="submit"
             className="gateway-cta group inline-flex h-12 w-full items-center justify-center gap-3 rounded-full text-sm font-semibold text-ink-950"
@@ -249,7 +253,7 @@ export function RegisterForm({
           </button>
         ) : (
           <AuthSubmit pending={pending} pendingLabel="Founding your studio…">
-            {invitation ? "Create account and join" : "Create studio"}
+            {invitation ? "Create account and join" : reader ? "Create account" : "Create studio"}
           </AuthSubmit>
         )}
       </div>

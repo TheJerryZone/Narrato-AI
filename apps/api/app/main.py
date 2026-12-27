@@ -63,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ]
         application.state.speech_signal = asyncio.Event()
         application.state.audio_exports = asyncio.Semaphore(2)
+        application.state.publication_exports = asyncio.Semaphore(2)
         if application.state.speech_provider and configured_settings.motion_workers:
             tasks.append(asyncio.create_task(sound.worker(application)))
         if queue:

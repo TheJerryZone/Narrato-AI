@@ -40,7 +40,15 @@ class S3CompatibleStorage:
         return StoredAsset(key=safe_key, content_type=content_type, size=len(data))
 
     def get(self, key: str) -> bytes:
-        response = self.client.get_object(Bucket=self.bucket, Key=validate_key(key))
+        return self._read(key)
+
+    def get_range(self, key: str, start: int, length: int) -> bytes:
+        return self._read(key, Range=f"bytes={start}-{start + length - 1}")
+
+    def _read(self, key: str, **options: str) -> bytes:
+        response = self.client.get_object(
+            Bucket=self.bucket, Key=validate_key(key), **options
+        )
         body = response["Body"]
         try:
             return cast(bytes, body.read())

@@ -139,6 +139,7 @@ async def register(
     session.add(user)
     await session.flush()
 
+    organization_id: UUID | None = None
     invitation: Invitation | None = None
     if payload.invitation_token is not None:
         invitation = await _active_invitation(session, payload.invitation_token)
@@ -177,8 +178,7 @@ async def register(
             target_id=invitation.id,
             metadata={"role": role.key, "role_name": role.name},
         )
-    else:
-        assert payload.organization is not None
+    elif payload.organization is not None:
         organization = await create_organization(
             session,
             owner=user,

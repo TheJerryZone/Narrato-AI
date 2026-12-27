@@ -105,6 +105,7 @@ export async function registerAction(
   const organizationName = value(formData, "organization_name");
   const organizationType = value(formData, "organization_type");
   const invitationToken = value(formData, "invitation_token");
+  const reader = !invitationToken && formData.get("reader") === "true";
   const values = { full_name: fullName, email };
 
   if (typeof password !== "string" || password.length < 12) {
@@ -125,13 +126,13 @@ export async function registerAction(
       values,
     };
   }
-  if (!invitationToken && !organizationName) {
+  if (!invitationToken && !reader && !organizationName) {
     return {
       fieldErrors: { organization_name: "Enter an organization name." },
       values,
     };
   }
-  if (!invitationToken && !organizationType) {
+  if (!invitationToken && !reader && !organizationType) {
     return {
       fieldErrors: { organization_type: "Choose an organization type." },
       values,
@@ -145,9 +146,12 @@ export async function registerAction(
       email,
       password,
       accept_terms: true,
+      reader,
       ...(invitationToken
         ? { invitation_token: invitationToken }
-        : {
+        : reader
+          ? {}
+          : {
             organization: {
               name: organizationName,
               organization_type:
@@ -160,7 +164,7 @@ export async function registerAction(
       session.session_expires_at,
       session.remember,
     );
-    destination = safeInternalPath(value(formData, "next")) ?? "/deck";
+    destination = safeInternalPath(value(formData, "next")) ?? (reader ? "/library" : "/deck");
   } catch (error) {
     const normalized = normalizeApiError(error);
     if (

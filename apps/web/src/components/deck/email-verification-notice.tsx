@@ -4,7 +4,13 @@ import { MailCheck } from "lucide-react";
 import { useActionState } from "react";
 import { resendVerificationAction } from "@/app/(workspace)/actions";
 
-export function EmailVerificationNotice({ email }: { email: string }) {
+export function EmailVerificationNotice({
+  email,
+  purpose = "invite collaborators and accept invitations",
+}: {
+  email: string;
+  purpose?: string;
+}) {
   const [state, action, pending] = useActionState(resendVerificationAction, {});
 
   return (
@@ -12,7 +18,7 @@ export function EmailVerificationNotice({ email }: { email: string }) {
       <p className="flex items-start gap-3 text-sm text-silver-200">
         <MailCheck size={17} className="mt-0.5 shrink-0 text-amber-300" aria-hidden="true" />
         <span>
-          Confirm <strong className="font-medium text-silver-50">{email}</strong> to invite collaborators and accept invitations.
+          Confirm <strong className="font-medium text-silver-50">{email}</strong> to {purpose}.
           {state.message && <span className="mt-1 block text-xs text-silver-400">{state.message}</span>}
         </span>
       </p>

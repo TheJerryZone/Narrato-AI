@@ -47,6 +47,8 @@ class RegisterRequest(RequestModel):
     accept_terms: Literal[True]
     organization: OrganizationRegistration | None = None
     invitation_token: str | None = Field(default=None, min_length=1, max_length=512)
+    # An account for reading only, with no organization.
+    reader: bool = False
 
     @field_validator("full_name", mode="before")
     @classmethod
@@ -65,8 +67,11 @@ class RegisterRequest(RequestModel):
 
     @model_validator(mode="after")
     def validate_registration_path(self) -> "RegisterRequest":
-        if (self.organization is None) == (self.invitation_token is None):
-            raise ValueError("provide exactly one of organization or invitation_token")
+        paths = (self.organization, self.invitation_token, self.reader or None)
+        if sum(path is not None for path in paths) != 1:
+            raise ValueError(
+                "provide exactly one of organization, invitation_token or reader"
+            )
         if self.password.casefold() == self.email.casefold():
             raise ValueError("password must not equal email")
         return self

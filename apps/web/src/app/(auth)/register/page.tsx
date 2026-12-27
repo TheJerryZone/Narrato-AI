@@ -7,7 +7,16 @@ import { lookupInvitation } from "@/lib/api/data";
 import { ApiError, normalizeApiError } from "@/lib/api/errors";
 import { safeInternalPath } from "@/lib/auth/redirects";
 
-export const metadata: Metadata = { title: "Create a studio account" };
+type Search = Promise<{ next?: string; invitation_token?: string; token?: string; as?: string }>;
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Search;
+}): Promise<Metadata> {
+  const reader = (await searchParams).as === "reader";
+  return { title: reader ? "Create a reader account" : "Create a studio account" };
+}
 
 function invitationErrorMessage(error: unknown): string {
   const normalized = normalizeApiError(error);
@@ -29,9 +38,9 @@ function invitationErrorMessage(error: unknown): string {
 export default async function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; invitation_token?: string; token?: string }>;
+  searchParams: Search;
 }) {
-  const { next, invitation_token, token } = await searchParams;
+  const { next, invitation_token, token, as } = await searchParams;
   const safeNext = safeInternalPath(next);
   const invitationToken = invitation_token ?? token;
 
@@ -79,6 +88,18 @@ export default async function RegisterPage({
         }
       >
         <FormAlert tone="error">{message}</FormAlert>
+      </AuthPanel>
+    );
+  }
+
+  if (as === "reader") {
+    return (
+      <AuthPanel
+        eyebrow="Read on Narrato"
+        title="Create a reader account"
+        description="Keep your place, save bookmarks and follow creators. You can open a studio later."
+      >
+        <RegisterForm reader next={safeNext} />
       </AuthPanel>
     );
   }
