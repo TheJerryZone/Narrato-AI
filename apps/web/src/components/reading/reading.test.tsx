@@ -106,3 +106,12 @@ it("keeps the furthest place when a reader scrolls back up to leave", async () =
   expect(calls().map((c) => c[1])).toEqual([{ position: 0.6 }]);
   vi.restoreAllMocks();
 });
+
+it("starts from the current page when switching to scroll", async () => {
+  render(<ChapterReader slug="moon" data={chapter({})} signedIn start={0.75} />);
+  fireEvent.click(screen.getByLabelText("Previous page"));
+  fireEvent.click(screen.getByLabelText("Previous page"));
+  fireEvent.change(screen.getByLabelText("Page layout"), { target: { value: "scroll" } });
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  expect(calls().at(-1)![1]).toEqual({ position: 0.25 });
+});

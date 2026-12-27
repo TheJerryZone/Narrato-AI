@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { dateText, KINDS, RATINGS } from "@/components/reading/client";
+import { Fresh } from "@/components/reading/fresh";
 import { CreatorLink, Cover, Shelf } from "@/components/reading/works";
 import {
   Comments,
@@ -24,6 +25,7 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
   const begun = chapters.some((c) => c.progress > 0);
   return (
     <main className="rd-body">
+      <Fresh />
       {!page.live && (
         <p className="rd-note">Only your team can see this. It has not been released.</p>
       )}

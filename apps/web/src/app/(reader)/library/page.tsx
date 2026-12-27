@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { logoutAction } from "@/app/(workspace)/actions";
 import { EmailVerificationNotice } from "@/components/deck/email-verification-notice";
+import { Fresh } from "@/components/reading/fresh";
 import { Library } from "@/components/reading/library";
 import { getApiClient } from "@/lib/api/client";
 import { getMe } from "@/lib/api/data";
@@ -17,6 +18,7 @@ export default async function LibraryPage() {
       {!user.email_verified && (
         <EmailVerificationNotice email={user.email} purpose="comment and open work you are invited to" />
       )}
+      <Fresh />
       <Library data={unwrapApiResponse(found)} />
       <form action={logoutAction} className="rd-tools">
         <span>Signed in as {user.email}</span>

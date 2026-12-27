@@ -45,6 +45,9 @@ export async function readingFetch<T = void>(
   return parsed as T;
 }
 
+/** The latest place being saved, so the next page can wait for it. */
+export const saving: { last: Promise<void> | null } = { last: null };
+
 export const dateText = (value: string) =>
   new Date(value).toLocaleDateString("en", {
     day: "numeric",

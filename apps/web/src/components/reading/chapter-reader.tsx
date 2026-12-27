@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { readingFetch, type ReadChapter } from "./client";
+import { readingFetch, saving, type ReadChapter } from "./client";
 
 type Mode = "single" | "double" | "scroll";
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
@@ -61,9 +61,11 @@ export function ChapterReader({
       const value = scrolling ? furthest.current : place.current;
       if (version || !format || sent.current === value) return;
       sent.current = value;
-      readingFetch(`${base}/progress`, "PUT", { position: value }, leaving).catch(() => {
-        sent.current = null;
-      });
+      saving.last = readingFetch(`${base}/progress`, "PUT", { position: value }, leaving).catch(
+        () => {
+          sent.current = null;
+        },
+      );
     },
     [base, format, version, scrolling],
   );
@@ -85,6 +87,8 @@ export function ChapterReader({
 
   useEffect(() => {
     if (!scrolling) return;
+    // Count from here, not from the furthest page of another layout.
+    furthest.current = place.current;
     // Changing full screen scrolls things before `jump` restores the place.
     let shown = document.fullscreenElement;
     const changing = () => document.fullscreenElement !== shown;
